@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Binaye.Api.Common;
 using Binaye.Api.Data;
 using Binaye.Api.Domain;
@@ -92,8 +93,11 @@ builder.Services.AddAuthorization();
 // Application services (one instance per HTTP request).
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<ApartmentService>();
 
 builder.Services.AddControllers()
+    // Enums travel as text in JSON ("Owner", "Charge") instead of numbers, in both directions.
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     .ConfigureApiBehaviorOptions(options =>
     {
         // [ApiController] validates request bodies automatically (data annotations such as

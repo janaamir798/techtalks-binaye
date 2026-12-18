@@ -55,6 +55,32 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return (client, data.GetProperty("user"));
     }
 
+    /// <summary>
+    /// A client carrying a hand-made token signed with the test key, for roles that cannot be
+    /// created through the API yet (e.g. a resident before invitations exist).
+    /// </summary>
+    public HttpClient CreateClientWithToken(string role, Guid buildingId, Guid? apartmentId = null)
+    {
+        var claims = new List<System.Security.Claims.Claim>
+        {
+            new("sub", Guid.NewGuid().ToString()),
+            new("role", role),
+            new("buildingId", buildingId.ToString())
+        };
+        if (apartmentId is Guid id) claims.Add(new("apartmentId", id.ToString()));
+        var key = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(TestSigningKey));
+        var token = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(
+            new System.IdentityModel.Tokens.Jwt.JwtSecurityToken(
+                issuer: "Binaye.Api", audience: "Binaye.Web", claims: claims,
+                expires: DateTime.UtcNow.AddHours(1),
+                signingCredentials: new Microsoft.IdentityModel.Tokens.SigningCredentials(
+                    key, Microsoft.IdentityModel.Tokens.SecurityAlgorithms.HmacSha256)));
+
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);

@@ -9,6 +9,13 @@ public static class ClaimNames
     public const string ApartmentId = "apartmentId";
 }
 
+/// <summary>Role names for [Authorize(Roles = ...)], matching the UserRole enum.</summary>
+public static class Roles
+{
+    public const string Treasurer = nameof(Domain.UserRole.Treasurer);
+    public const string Resident = nameof(Domain.UserRole.Resident);
+}
+
 /// <summary>
 /// Who is calling the API, read from the validated JWT. Services use this instead of trusting
 /// IDs sent in the request body: the building always comes from the token (TDD §6.3).
