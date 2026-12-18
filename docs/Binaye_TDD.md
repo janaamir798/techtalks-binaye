@@ -49,7 +49,7 @@ Binaye is a React single-page application that calls an ASP.NET Core Web API ove
 | Authentication | ASP.NET Core Identity (password hashing) + JWT bearer tokens | Accounts, login, roles | Identity provides secure password storage; JWT fits a separate React client. |
 | File storage | Server file system folder outside `wwwroot` | Receipt photos | Simplest option for the MVP; access goes through an authorized endpoint. |
 | Background processing | None | — | All MVP operations are short and synchronous. |
-| Hosting / deployment | Local development. Demo hosting: TBD (owner: Jana), candidate Azure App Service + Azure SQL free tiers | Demo environment | Free tiers are enough for a demo; the local demo is the fallback. |
+| Hosting / deployment | Local development; evaluation deployment on **Azure for Students**: Azure App Service (Linux, .NET 8, **B1**, Always On) serving both the API and the built React app, plus an **Azure SQL Database (free serverless offer)** | Evaluation environment that TechTalks opens on their own | One URL and one deployment; B1 + Always On so the site answers without anyone warming it up. See §10.2 "Deployment on Azure for Students". |
 | Testing / CI | xUnit, `WebApplicationFactory` integration tests, GitHub Actions | Automated verification on every pull request | Standard .NET testing tools; CI blocks broken merges. |
 
 **Key alternative considered:** ASP.NET Core MVC with server-rendered Razor views. Not selected because the team wants a separate React client and a clean REST API that could later serve a mobile app.
@@ -599,7 +599,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | Environment | Purpose | Hosting / runtime | Data policy |
 |---|---|---|---|
 | Local | Developer testing | .NET SDK 8 or later (projects target `net8.0`), SQL Server LocalDB/Express, Vite dev server | Synthetic |
-| Demo (if needed) | Review and final presentation | TBD (owner: Jana); candidate Azure App Service + Azure SQL free tiers; fallback: local demo | Synthetic |
+| Evaluation | TechTalks opens the public link on their own, possibly days after Dec 21 | Azure App Service B1 (Linux) + Azure SQL Database free serverless offer; receipts in `/home/data/receipts`; deployed manually from `main` with `deploy.ps1` | Synthetic: seeded demo building, treasurer and residents (accounts listed in the README) |
 | Production | Not applicable for the MVP | — | — |
 
 **Required environment variable names (no values):** `ConnectionStrings__DefaultConnection`, `Jwt__SigningKey`, `Jwt__Issuer`, `Jwt__Audience`, `Storage__ReceiptsPath`, `Cors__AllowedOrigin` (API); `VITE_API_BASE_URL` (frontend).
@@ -609,7 +609,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 **CI/CD checks:** GitHub Actions on every pull request: restore, build, `dotnet format --verify-no-changes`, unit and integration tests (SQL Server service container), and frontend lint and build.
 **Logging and monitoring:** ASP.NET Core built-in logging. Unhandled exceptions, failed logins and rejected authorization attempts are logged with user ID and request path, never passwords, tokens or receipt contents.
 **Rollback / recovery:** Redeploy the previous successful build. Migrations are additive only during the MVP; a failed migration is fixed with a new migration, not by editing an applied one.
-**Hosting limits / costs:** Free tiers limit CPU and database size, which is enough for demo data. The main risk is cold starts on the free tier, which are acceptable for a demo.
+**Hosting limits / costs:** App Service B1 (paid from the Azure for Students credit) is kept running with Always On from the first deploy until the evaluation is finished, then scaled down. The free serverless database pauses when idle; the first request after a pause can take up to a minute while it resumes, so the connection string uses a long connect timeout (`Connect Timeout=120`) and the README warns evaluators about it.
 
 ---
 
@@ -653,6 +653,13 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 - **Rationale:** Refusing the reversal would break R4 and leave a wrong charge in the ledger; refunds are a new feature. The ledger stays correct either way, because the balance is always the sum of entries.
 - **Trade-offs:** A credit can only arise from a reversal, never from a payment: the payment limit (BR-06) still applies, so a payment can never exceed the outstanding balance, and an apartment with a credit cannot record a payment until new charges exceed the credit. `PaymentAllocator` applies the credit to the oldest unpaid month like a payment.
 
+**Deployment on Azure for Students**
+- **Decision:** One Azure App Service (Linux, .NET 8, B1 with Always On) hosts the API and also serves the built React app from `wwwroot`, with every non-`/api` route falling back to `index.html`. Data lives in an Azure SQL Database (free serverless offer). Receipts are stored on the App Service's persistent `/home` disk at `/home/data/receipts`, outside the public `wwwroot`. Secrets (`ConnectionStrings__DefaultConnection`, `Jwt__SigningKey`, `Frontend__BaseUrl`, `Storage__ReceiptsPath`) are App Service settings. HTTPS Only is enabled and the app honours the proxy's forwarded headers. The live database is migrated and seeded with the synthetic demo building and accounts from the developer's machine.
+- **Context:** TechTalks evaluates by opening the link on their own, possibly days after the deadline; there is no presentation and nobody warms the site up. The MVP is built by one developer in three days.
+- **Alternatives considered:** Azure Static Web Apps for React (a second deployment plus CORS); App Service F1 (free, but sleeps when idle and has a daily CPU quota); Azure Blob Storage for receipts (new code and a new service, excluded in §2.4).
+- **Rationale:** One URL and one manual deployment; same origin means no CORS configuration; B1 + Always On keeps the API awake; the same SQL Server engine as LocalDB, so constraints, filtered indexes, rowversion and serializable transactions work unchanged; the `/home` disk survives restarts and redeployments.
+- **Trade-offs:** B1 consumes student credit until it is scaled down after evaluation. The serverless database still pauses: the first request after idle time can take up to a minute (long connect timeout + README note). EF Core's automatic retry-on-failure is not enabled because it conflicts with the explicit transactions used for registration, dues generation, payments and reversals.
+
 **Share units instead of percentages**
 - **Decision:** Each apartment has a whole number of share units; percentages are only displayed.
 - **Context:** Equal thirds (33.33…%) cannot be stored exactly as percentages.
@@ -665,7 +672,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | Open question | Proposed next action | Owner | Target resolution |
 |---|---|---|---|
 | Do buildings need different shares per expense category (for example, diesel)? | Ask in the follow-up treasurer interview; if needed, propose a post-MVP extension | Hanin | Before M2 (data model sign-off) |
-| Where will the demo be hosted? | Test the Azure free tiers with a hello-world deployment after implementation is authorized | Jana | M4 |
+| ~~Where will the demo be hosted?~~ **Resolved (Dec 18):** Azure for Students, see §10.2 "Deployment on Azure for Students" | Create Azure resources Sat Dec 19 (evening); first full deploy Sun Dec 20 (evening); Mon Dec 21 only a final redeploy after fixes | Jana | Dec 21 |
 | Should advance payments (credit) be supported? | Confirm with treasurers and the TechTalks mentor; out of scope until then | Jana | M4 |
 
 ---
