@@ -1,5 +1,7 @@
 using Binaye.Api.Common;
 using Binaye.Api.Data;
+using Binaye.Api.Domain;
+using Binaye.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
@@ -16,6 +18,26 @@ builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
 // (appsettings.Development.json for LocalDB, or the ConnectionStrings__DefaultConnection env variable).
 builder.Services.AddDbContext<BinayeDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// ASP.NET Core Identity: password hashing (PBKDF2), password rules and account lockout (TDD §4.2, §6.3).
+// "IdentityCore" = only the user-management parts; we issue our own JWTs instead of cookies.
+builder.Services.AddIdentityCore<AppUser>(options =>
+    {
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = false;      // "a letter" is checked by LetterPasswordValidator
+        options.Password.RequireUppercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.User.RequireUniqueEmail = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;    // 5 failed logins...
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5); // ...lock the account for 5 minutes
+        options.Lockout.AllowedForNewUsers = true;
+    })
+    .AddEntityFrameworkStores<BinayeDbContext>()
+    .AddPasswordValidator<LetterPasswordValidator>();
+
+// Application services (one instance per HTTP request).
+builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>

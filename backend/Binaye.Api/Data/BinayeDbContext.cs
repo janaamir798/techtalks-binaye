@@ -88,6 +88,10 @@ public class BinayeDbContext(DbContextOptions<BinayeDbContext> options, ICurrent
             b.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId);
             b.HasOne<Apartment>().WithMany().HasForeignKey(x => x.ApartmentId);
             b.HasIndex(x => x.BuildingId);
+            // Identity creates a normal index on the normalized email; TDD §4.2 wants it unique,
+            // so even two simultaneous registrations cannot create the same account twice.
+            b.HasIndex(x => x.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique()
+                .HasFilter("[NormalizedEmail] IS NOT NULL");
             b.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Users_Role", "[Role] IN ('Treasurer', 'Resident')");
