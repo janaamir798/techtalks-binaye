@@ -13,8 +13,14 @@ namespace Binaye.Api.Controllers;
 [ApiController]
 [Route("api/apartments")]
 [Authorize(Roles = Roles.Treasurer)]
-public class ApartmentsController(ApartmentService apartmentService) : ControllerBase
+public class ApartmentsController(ApartmentService apartmentService, InvitationService invitationService) : ControllerBase
 {
+    /// <summary>API-06: create a single-use invitation link (valid 7 days) for a resident of this apartment.</summary>
+    [HttpPost("{id:guid}/invitations")]
+    [ProducesResponseType<ApiResponse<InvitationDto>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> CreateInvitation(Guid id) =>
+        StatusCode(StatusCodes.Status201Created, ApiResponse<InvitationDto>.Ok(await invitationService.CreateAsync(id)));
+
     /// <summary>List the building's apartments with their share percentages.</summary>
     [HttpGet]
     [ProducesResponseType<ApiResponse<ApartmentListResponse>>(StatusCodes.Status200OK)]
