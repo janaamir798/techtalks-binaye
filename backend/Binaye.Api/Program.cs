@@ -1,10 +1,21 @@
 using Binaye.Api.Common;
+using Binaye.Api.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- Services ----------
+
+// Who is calling (read from the JWT) – used by the DbContext's building filter and by services.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
+// Database: SQL Server through EF Core. The connection string comes from configuration
+// (appsettings.Development.json for LocalDB, or the ConnectionStrings__DefaultConnection env variable).
+builder.Services.AddDbContext<BinayeDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
