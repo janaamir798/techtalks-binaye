@@ -7,9 +7,63 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Binaye.Api.Services;
 
-/// <summary>Registration (and, in later stories, login and invitations).</summary>
-public class AuthService(BinayeDbContext db, UserManager<AppUser> userManager)
+/// <summary>Registration and login (invitations follow in a later story).</summary>
+public class AuthService(
+    BinayeDbContext db,
+    UserManager<AppUser> userManager,
+    TokenService tokenService,
+    ILogger<AuthService> logger)
 {
+    /// <summary>
+    /// Checks email + password and returns a JWT. Uses Identity's lockout counter:
+    /// every wrong password counts; the 5th in a row locks the account for 5 minutes (TDD §6.3).
+    /// Unknown email and wrong password give the SAME message, so an attacker cannot find out
+    /// which emails have accounts.
+    /// </summary>
+    public async Task<LoginResponse> LoginAsync(LoginRequest request)
+    {
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null)
+        {
+            logger.LogWarning("Failed login for unknown email {Email}", request.Email);
+            throw InvalidCredentials();
+        }
+
+        if (await userManager.IsLockedOutAsync(user))
+            throw AccountLocked();
+
+        if (!await userManager.CheckPasswordAsync(user, request.Password))
+        {
+            await userManager.AccessFailedAsync(user); // +1 failed attempt; locks the account at 5
+            logger.LogWarning("Failed login for user {UserId}", user.Id);
+            if (await userManager.IsLockedOutAsync(user))
+                throw AccountLocked();
+            throw InvalidCredentials();
+        }
+
+        await userManager.ResetAccessFailedCountAsync(user); // a successful login clears the counter
+        var (token, expiresAt) = tokenService.CreateToken(user);
+        return new LoginResponse(token, expiresAt, ToDto(user));
+    }
+
+    /// <summary>The account behind the current token (used by GET /api/auth/me).</summary>
+    public async Task<CurrentUserDto> GetCurrentUserAsync(Guid userId)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new ApiException(StatusCodes.Status401Unauthorized, "UNAUTHENTICATED", "Please log in again.");
+        return ToDto(user);
+    }
+
+    private static CurrentUserDto ToDto(AppUser user) =>
+        new(user.Id, user.FullName, user.Email ?? "", user.Role.ToString(), user.BuildingId, user.ApartmentId);
+
+    private static ApiException InvalidCredentials() =>
+        new(StatusCodes.Status401Unauthorized, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+
+    private static ApiException AccountLocked() =>
+        new(StatusCodes.Status423Locked, "ACCOUNT_LOCKED",
+            "Too many failed login attempts. Please try again in 5 minutes.");
+
     /// <summary>
     /// Creates the building and its treasurer in ONE database transaction (TDD §4.9):
     /// if creating the user fails (weak password, email taken), the building is rolled back too,

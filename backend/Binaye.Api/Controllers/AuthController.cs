@@ -1,14 +1,15 @@
 using Binaye.Api.Common;
 using Binaye.Api.Contracts;
 using Binaye.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Binaye.Api.Controllers;
 
-/// <summary>Public authentication endpoints (TDD §5.1, API-01..03).</summary>
+/// <summary>Authentication endpoints (TDD §5.1, API-01..03).</summary>
 [ApiController]
 [Route("api/auth")]
-public class AuthController(AuthService authService) : ControllerBase
+public class AuthController(AuthService authService, ICurrentUser currentUser) : ControllerBase
 {
     /// <summary>API-01: create a treasurer account together with their building.</summary>
     [HttpPost("register")]
@@ -19,4 +20,17 @@ public class AuthController(AuthService authService) : ControllerBase
         var result = await authService.RegisterTreasurerAsync(request);
         return StatusCode(StatusCodes.Status201Created, ApiResponse<RegisterResponse>.Ok(result));
     }
+
+    /// <summary>API-02: log in and receive a JWT valid for 2 hours.</summary>
+    [HttpPost("login")]
+    [ProducesResponseType<ApiResponse<LoginResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Login(LoginRequest request) =>
+        Ok(ApiResponse<LoginResponse>.Ok(await authService.LoginAsync(request)));
+
+    /// <summary>Who am I? Requires a valid token; handy to check a token and to restore the UI.</summary>
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType<ApiResponse<CurrentUserDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Me() =>
+        Ok(ApiResponse<CurrentUserDto>.Ok(await authService.GetCurrentUserAsync(currentUser.UserId!.Value)));
 }

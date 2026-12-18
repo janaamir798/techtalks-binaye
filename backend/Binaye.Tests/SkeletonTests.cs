@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Binaye.Api.Common;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Binaye.Tests.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Binaye.Tests;
@@ -12,7 +12,7 @@ namespace Binaye.Tests;
 /// Story 1.1 checks: the API starts and every response uses the standard envelope.
 /// WebApplicationFactory runs the real API in memory, so no server needs to be started.
 /// </summary>
-public class SkeletonTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class SkeletonTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private readonly HttpClient _client = factory.CreateClient();
 

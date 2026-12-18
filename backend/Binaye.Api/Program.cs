@@ -1,9 +1,13 @@
+using System.Text;
 using Binaye.Api.Common;
 using Binaye.Api.Data;
 using Binaye.Api.Domain;
 using Binaye.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,7 +40,57 @@ builder.Services.AddIdentityCore<AppUser>(options =>
     .AddEntityFrameworkStores<BinayeDbContext>()
     .AddPasswordValidator<LetterPasswordValidator>();
 
+// ---------- JWT authentication (TDD §6.3) ----------
+// Settings are bound lazily from the "Jwt" section and validated when the app starts,
+// so a missing signing key fails fast with a clear message.
+builder.Services.AddOptions<JwtSettings>()
+    .Bind(builder.Configuration.GetSection("Jwt"))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
+    {
+        var jwt = jwtOptions.Value;
+        // Keep claim names exactly as we wrote them ("sub", "role", ...) instead of
+        // translating them to long Microsoft URIs.
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateLifetime = true,                 // expired tokens are rejected
+            ClockSkew = TimeSpan.FromMinutes(1),
+            ValidateIssuerSigningKey = true,         // tokens signed with another key are rejected
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+            NameClaimType = ClaimNames.UserId,
+            RoleClaimType = ClaimNames.Role          // makes [Authorize(Roles = "Treasurer")] work
+        };
+        // By default 401/403 have an empty body; return our standard error shape instead.
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(
+                    ApiResponse.Fail("UNAUTHENTICATED", "Please log in to continue."));
+            },
+            OnForbidden = context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return context.Response.WriteAsJsonAsync(
+                    ApiResponse.Fail("FORBIDDEN", "You don't have access to this page."));
+            }
+        };
+    });
+builder.Services.AddAuthorization();
+
 // Application services (one instance per HTTP request).
+builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
 
 builder.Services.AddControllers()
@@ -109,7 +163,8 @@ else
 }
 
 app.UseCors(FrontendCorsPolicy);
-app.UseAuthorization();
+app.UseAuthentication(); // reads and validates the "Authorization: Bearer <token>" header
+app.UseAuthorization();  // then applies [Authorize] / role rules
 
 app.MapControllers();
 

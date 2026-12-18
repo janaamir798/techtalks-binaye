@@ -27,3 +27,19 @@ public class RegisterRequest
 }
 
 public record RegisterResponse(Guid UserId, Guid BuildingId, string FullName, string Email, string Role);
+
+/// <summary>Body of POST /api/auth/login (API-02).</summary>
+public class LoginRequest
+{
+    [Required, EmailAddress]
+    public string Email { get; set; } = "";
+
+    [Required]
+    public string Password { get; set; } = "";
+}
+
+/// <summary>The logged-in user, as the React app needs it (also returned by GET /api/auth/me).</summary>
+public record CurrentUserDto(Guid Id, string FullName, string Email, string Role, Guid BuildingId, Guid? ApartmentId);
+
+/// <summary>Login result: the JWT to send as "Authorization: Bearer ..." on every later request.</summary>
+public record LoginResponse(string Token, DateTime ExpiresAt, CurrentUserDto User);
