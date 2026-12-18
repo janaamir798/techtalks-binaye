@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Binaye.Api.Services;
 
-/// <summary>Registration and login (invitations follow in a later story).</summary>
+/// <summary>Treasurer registration, login, and resident sign-up through an invitation.</summary>
 public class AuthService(
     BinayeDbContext db,
     UserManager<AppUser> userManager,
@@ -88,33 +88,94 @@ public class AuthService(
             ApartmentId = null // the treasurer is not linked to an apartment
         };
 
-        IdentityResult result;
-        try
-        {
-            // UserManager hashes the password (PBKDF2) and runs all password/email validators.
-            // It uses the same DbContext, so it is part of the transaction above.
-            result = await userManager.CreateAsync(user, request.Password);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("EmailIndex") == true)
-        {
-            // Two registrations with the same email at the same moment: the unique index stops the second.
-            throw EmailTaken();
-        }
-
-        if (!result.Succeeded)
-        {
-            // Leaving without Commit() rolls the building back automatically.
-            if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
-                throw EmailTaken();
-
-            throw new ApiException(StatusCodes.Status400BadRequest, "VALIDATION_ERROR", "Some fields are invalid.",
-                new Dictionary<string, string[]> { ["password"] = result.Errors.Select(e => e.Description).ToArray() });
-        }
+        // If this throws (weak password, email taken), we leave without Commit() and the
+        // building is rolled back automatically.
+        await CreateUserAsync(user, request.Password);
 
         await transaction.CommitAsync();
         return new RegisterResponse(user.Id, building.Id, user.FullName, email, user.Role.ToString());
     }
 
+    /// <summary>
+    /// API-03: a resident opens their invitation link and creates an account for that apartment.
+    /// In ONE transaction (TDD §4.9): mark the invitation used + create the user. If creating the
+    /// user fails (email taken, weak password), the invitation goes back to unused, so the
+    /// resident can simply fix the form and try again with the same link.
+    /// Returns a login response, so the resident is logged in straight away.
+    /// </summary>
+    public async Task<LoginResponse> AcceptInvitationAsync(AcceptInvitationRequest request)
+    {
+        var tokenHash = InvitationService.HashToken(request.Token.Trim());
+
+        // The caller is anonymous, so the building filter would hide every invitation:
+        // IgnoreQueryFilters() is needed here. The token itself is the proof of access.
+        var invitation = await db.Invitations.IgnoreQueryFilters()
+            .Include(i => i.Apartment)
+            .FirstOrDefaultAsync(i => i.TokenHash == tokenHash);
+
+        if (invitation is null || invitation.UsedAt is not null
+            || invitation.ExpiresAt <= DateTime.UtcNow || !invitation.Apartment.IsActive)
+            throw InvitationInvalid();
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
+        // Mark it used with a conditional UPDATE ("... WHERE UsedAt IS NULL"). If two people open the
+        // same link at the same moment, only one UPDATE changes a row; the other sees 0 rows and stops.
+        int claimed = await db.Invitations.IgnoreQueryFilters()
+            .Where(i => i.Id == invitation.Id && i.UsedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.UsedAt, DateTime.UtcNow));
+        if (claimed == 0)
+            throw InvitationInvalid();
+
+        var email = request.Email.Trim();
+        var user = new AppUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = request.FullName.Trim(),
+            Role = UserRole.Resident,
+            BuildingId = invitation.Apartment.BuildingId, // taken from the invitation, never from the request
+            ApartmentId = invitation.ApartmentId          // linked to this one apartment only
+        };
+        await CreateUserAsync(user, request.Password);
+
+        await transaction.CommitAsync();
+
+        var (token, expiresAt) = tokenService.CreateToken(user);
+        return new LoginResponse(token, expiresAt, ToDto(user));
+    }
+
+    /// <summary>
+    /// Creates an Identity user (hashes the password with PBKDF2 and runs the password/email
+    /// validators) and turns Identity's errors into our API errors. It uses the same DbContext,
+    /// so it takes part in the caller's transaction.
+    /// </summary>
+    private async Task CreateUserAsync(AppUser user, string password)
+    {
+        IdentityResult result;
+        try
+        {
+            result = await userManager.CreateAsync(user, password);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("EmailIndex") == true)
+        {
+            // Two sign-ups with the same email at the same moment: the unique index stops the second.
+            throw EmailTaken();
+        }
+
+        if (result.Succeeded) return;
+
+        if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+            throw EmailTaken();
+
+        throw new ApiException(StatusCodes.Status400BadRequest, "VALIDATION_ERROR", "Some fields are invalid.",
+            new Dictionary<string, string[]> { ["password"] = result.Errors.Select(e => e.Description).ToArray() });
+    }
+
     private static ApiException EmailTaken() =>
         new(StatusCodes.Status409Conflict, "EMAIL_TAKEN", "An account with this email already exists.");
+
+    /// <summary>Same message for unknown, used and expired links (PRD R1), so nothing is revealed.</summary>
+    private static ApiException InvitationInvalid() =>
+        new(StatusCodes.Status410Gone, "INVITATION_INVALID", "This invitation is no longer valid");
 }

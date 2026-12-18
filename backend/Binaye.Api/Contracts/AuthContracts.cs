@@ -28,6 +28,22 @@ public class RegisterRequest
 
 public record RegisterResponse(Guid UserId, Guid BuildingId, string FullName, string Email, string Role);
 
+/// <summary>Body of POST /api/auth/accept-invitation (API-03): the token from the link + the new account.</summary>
+public class AcceptInvitationRequest
+{
+    [Required]
+    public string Token { get; set; } = "";
+
+    [Required, StringLength(100, MinimumLength = 2)]
+    public string FullName { get; set; } = "";
+
+    [Required, EmailAddress, StringLength(256)]
+    public string Email { get; set; } = "";
+
+    [Required]
+    public string Password { get; set; } = "";
+}
+
 /// <summary>Body of POST /api/auth/login (API-02).</summary>
 public class LoginRequest
 {

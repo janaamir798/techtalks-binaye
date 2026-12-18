@@ -27,6 +27,16 @@ public class AuthController(AuthService authService, ICurrentUser currentUser) :
     public async Task<IActionResult> Login(LoginRequest request) =>
         Ok(ApiResponse<LoginResponse>.Ok(await authService.LoginAsync(request)));
 
+    /// <summary>
+    /// API-03: create a resident account from an invitation link (public; the token is the proof).
+    /// Returns a JWT so the resident is logged in immediately.
+    /// </summary>
+    [HttpPost("accept-invitation")]
+    [ProducesResponseType<ApiResponse<LoginResponse>>(StatusCodes.Status201Created)]
+    public async Task<IActionResult> AcceptInvitation(AcceptInvitationRequest request) =>
+        StatusCode(StatusCodes.Status201Created,
+            ApiResponse<LoginResponse>.Ok(await authService.AcceptInvitationAsync(request)));
+
     /// <summary>Who am I? Requires a valid token; handy to check a token and to restore the UI.</summary>
     [Authorize]
     [HttpGet("me")]
