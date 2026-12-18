@@ -43,9 +43,9 @@ Binaye is a React single-page application that calls an ASP.NET Core Web API ove
 | Layer | Technology / version | Responsibility | Justification |
 |---|---|---|---|
 | Frontend / UI | React 18 + Vite, React Router, Axios | Treasurer and resident screens | Required by the team's chosen track variant; Vite gives a fast, simple build. |
-| Backend / API | ASP.NET Core Web API on .NET 10 (LTS) | Business logic, validation, authorization, REST endpoints | ASP.NET track; .NET 10 is the current long-term-support release. |
+| Backend / API | ASP.NET Core Web API on .NET 8 (LTS) | Business logic, validation, authorization, REST endpoints | ASP.NET track; .NET 8 is a long-term-support release and is already installed on the development machine, so no toolchain upgrade is needed within the deadline. |
 | Database | SQL Server 2022 (Express or LocalDB for development) | Primary data storage | Relational data with strong constraints and transactions, native to the .NET stack. |
-| ORM / database access | Entity Framework Core 10 (code-first migrations) | Data access, migrations, global query filters | Standard in ASP.NET; migrations let both members reproduce the schema. |
+| ORM / database access | Entity Framework Core 8 (code-first migrations) | Data access, migrations, global query filters | Standard in ASP.NET; migrations make the schema reproducible on any machine. |
 | Authentication | ASP.NET Core Identity (password hashing) + JWT bearer tokens | Accounts, login, roles | Identity provides secure password storage; JWT fits a separate React client. |
 | File storage | Server file system folder outside `wwwroot` | Receipt photos | Simplest option for the MVP; access goes through an authorized endpoint. |
 | Background processing | None | — | All MVP operations are short and synchronous. |
@@ -598,7 +598,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 
 | Environment | Purpose | Hosting / runtime | Data policy |
 |---|---|---|---|
-| Local | Developer testing | .NET 10 SDK, SQL Server LocalDB/Express, Vite dev server | Synthetic |
+| Local | Developer testing | .NET SDK 8 or later (projects target `net8.0`), SQL Server LocalDB/Express, Vite dev server | Synthetic |
 | Demo (if needed) | Review and final presentation | TBD (owner: Jana); candidate Azure App Service + Azure SQL free tiers; fallback: local demo | Synthetic |
 | Production | Not applicable for the MVP | — | — |
 
@@ -645,6 +645,13 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 - **Alternatives considered:** Split the month's total once per apartment.
 - **Rationale:** Per-expense charges make reversals exact and let statements show which expense each charge comes from.
 - **Trade-offs:** More ledger rows (expenses × apartments per month), which is negligible at this scale.
+
+**Credit balance after reversing an already-paid expense**
+- **Decision:** If an expense whose charges were already paid is reversed, the apartment's balance is allowed to become negative and is shown as a credit (for example, "Credit $3.34"). The reversal is not blocked.
+- **Context:** The PRD lists advance payments (credit balances) as out of scope, but also requires that any expense entered by mistake can be reversed (R4, BR-05). Example: apartment A pays $36.68 in full, then the $10.00 expense is reversed, so A's ledger sums to −334 cents.
+- **Alternatives considered:** (1) Refuse the reversal when it would create a credit; (2) automatically create a refund entry.
+- **Rationale:** Refusing the reversal would break R4 and leave a wrong charge in the ledger; refunds are a new feature. The ledger stays correct either way, because the balance is always the sum of entries.
+- **Trade-offs:** A credit can only arise from a reversal, never from a payment: the payment limit (BR-06) still applies, so a payment can never exceed the outstanding balance, and an apartment with a credit cannot record a payment until new charges exceed the credit. `PaymentAllocator` applies the credit to the oldest unpaid month like a payment.
 
 **Share units instead of percentages**
 - **Decision:** Each apartment has a whole number of share units; percentages are only displayed.
