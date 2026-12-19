@@ -101,6 +101,7 @@ builder.Services.AddScoped<PeriodLock>();
 builder.Services.AddScoped<DuesService>();
 builder.Services.AddScoped<LedgerService>();
 builder.Services.AddScoped<StatementService>();
+builder.Services.AddScoped<DemoSeeder>();
 
 builder.Services.AddControllers()
     // Enums travel as text in JSON ("Owner", "Charge") instead of numbers, in both directions.
@@ -159,6 +160,16 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// "dotnet run --project Binaye.Api -- seed" prepares the database with demo data and stops,
+// instead of starting the website.
+if (args.Contains("seed"))
+{
+    using var scope = app.Services.CreateScope();
+    bool created = await scope.ServiceProvider.GetRequiredService<DemoSeeder>().RunAsync();
+    Console.WriteLine(created ? "Demo building created." : "The demo building already exists. Nothing was changed.");
+    return;
+}
+
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -173,6 +184,18 @@ else
     app.UseHttpsRedirection();
 }
 
+// On the live site the built React app is copied into wwwroot, so the API serves it too (TDD §10.2).
+// index.html must always be re-checked by the browser: it points to the newest version of the app.
+var staticFiles = new StaticFileOptions
+{
+    OnPrepareResponse = file =>
+    {
+        if (file.File.Name == "index.html") file.Context.Response.Headers.CacheControl = "no-cache";
+    }
+};
+app.UseDefaultFiles();
+app.UseStaticFiles(staticFiles);
+
 app.UseCors(FrontendCorsPolicy);
 app.UseAuthentication(); // reads and validates the "Authorization: Bearer <token>" header
 app.UseAuthorization();  // then applies [Authorize] / role rules
@@ -186,6 +209,10 @@ app.MapFallback("/api/{**path}", context =>
     return context.Response.WriteAsJsonAsync(
         ApiResponse.Fail("NOT_FOUND", "The requested resource was not found."));
 });
+
+// Every other address (/expenses, /accept-invitation, ...) is a page of the React app:
+// send index.html and let React Router show the right page.
+app.MapFallbackToFile("index.html", staticFiles);
 
 app.Run();
 
