@@ -17,15 +17,24 @@ public class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandling
         }
         catch (ApiException ex) when (!context.Response.HasStarted)
         {
+            if (ex.Code == "FORBIDDEN") LogRefused(logger, context);
             await WriteError(context, ex.StatusCode, ApiResponse.Fail(ex.Code, ex.Message, ex.Details));
         }
         catch (Exception ex) when (!context.Response.HasStarted)
         {
-            logger.LogError(ex, "Unhandled exception on {Method} {Path}", context.Request.Method, context.Request.Path);
+            logger.LogError(ex, "Unhandled exception for user {UserId} on {Method} {Path}",
+                UserId(context), context.Request.Method, context.Request.Path);
             await WriteError(context, StatusCodes.Status500InternalServerError,
                 ApiResponse.Fail("INTERNAL_ERROR", "Something went wrong, please try again."));
         }
     }
+
+    /// <summary>One log line per refused request (TDD §9.2): who and where, never tokens or request bodies.</summary>
+    public static void LogRefused(ILogger logger, HttpContext context) =>
+        logger.LogWarning("Refused access for user {UserId} on {Method} {Path}",
+            UserId(context), context.Request.Method, context.Request.Path);
+
+    private static string UserId(HttpContext context) => context.User.FindFirst(ClaimNames.UserId)?.Value ?? "anonymous";
 
     private static Task WriteError(HttpContext context, int statusCode, ApiResponse<object> body)
     {

@@ -78,12 +78,16 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             OnChallenge = async context =>
             {
                 context.HandleResponse();
+                ErrorHandlingMiddleware.LogRefused(context.HttpContext.RequestServices
+                    .GetRequiredService<ILogger<ErrorHandlingMiddleware>>(), context.HttpContext);
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 await context.Response.WriteAsJsonAsync(
                     ApiResponse.Fail("UNAUTHENTICATED", "Please log in to continue."));
             },
             OnForbidden = context =>
             {
+                ErrorHandlingMiddleware.LogRefused(context.HttpContext.RequestServices
+                    .GetRequiredService<ILogger<ErrorHandlingMiddleware>>(), context.HttpContext);
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return context.Response.WriteAsJsonAsync(
                     ApiResponse.Fail("FORBIDDEN", "You don't have access to this page."));

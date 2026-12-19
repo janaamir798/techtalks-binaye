@@ -25,17 +25,20 @@ public class AuthService(
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null)
         {
-            logger.LogWarning("Failed login for unknown email {Email}", request.Email);
+            logger.LogWarning("Failed login for an unknown email on /api/auth/login");
             throw InvalidCredentials();
         }
 
         if (await userManager.IsLockedOutAsync(user))
+        {
+            logger.LogWarning("Failed login for user {UserId} on /api/auth/login: account locked", user.Id);
             throw AccountLocked();
+        }
 
         if (!await userManager.CheckPasswordAsync(user, request.Password))
         {
             await userManager.AccessFailedAsync(user); // +1 failed attempt; locks the account at 5
-            logger.LogWarning("Failed login for user {UserId}", user.Id);
+            logger.LogWarning("Failed login for user {UserId} on /api/auth/login: wrong password", user.Id);
             if (await userManager.IsLockedOutAsync(user))
                 throw AccountLocked();
             throw InvalidCredentials();
