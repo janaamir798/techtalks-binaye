@@ -19,6 +19,20 @@ public class CreateApartmentRequest
     public OccupantType? OccupantType { get; set; }
 }
 
+/// <summary>Body of PUT /api/apartments/{id} (API-05). The number can't change: statements refer to it.</summary>
+public class UpdateApartmentRequest
+{
+    [Required, Range(1, 100, ErrorMessage = "Share units must be a whole number from 1 to 100.")]
+    public int? ShareUnits { get; set; }
+
+    [Required]
+    public OccupantType? OccupantType { get; set; }
+
+    /// <summary>Inactive apartments receive no new charges; what they already owe stays.</summary>
+    [Required]
+    public bool? IsActive { get; set; }
+}
+
 /// <summary>
 /// An apartment as shown to the treasurer. SharePercent is only for display: it is this
 /// apartment's units divided by the units of all ACTIVE apartments (inactive ones show 0%).

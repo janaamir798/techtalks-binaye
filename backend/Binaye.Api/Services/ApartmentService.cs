@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Binaye.Api.Services;
 
-/// <summary>Apartments and their cost shares (PRD R1, TDD API-04).</summary>
+/// <summary>Apartments and their cost shares (PRD R1, TDD API-04, API-05).</summary>
 public class ApartmentService(BinayeDbContext db, ICurrentUser currentUser)
 {
     /// <summary>
@@ -53,6 +53,23 @@ public class ApartmentService(BinayeDbContext db, ICurrentUser currentUser)
             // Two requests adding the same number at the same moment: the unique index catches the second.
             throw DuplicateNumber(number);
         }
+
+        int totalActiveUnits = await db.Apartments.Where(a => a.IsActive).SumAsync(a => a.ShareUnits);
+        return ToDto(apartment, totalActiveUnits);
+    }
+
+    /// <summary>
+    /// Months already generated are not affected: their charges are stored as amounts in the ledger,
+    /// and the units are only read again the next time dues are generated.
+    /// </summary>
+    public async Task<ApartmentDto> UpdateAsync(Guid id, UpdateApartmentRequest request)
+    {
+        var apartment = await db.Apartments.SingleOrDefaultAsync(a => a.Id == id)
+            ?? throw ApiException.NotFound("Apartment not found.");
+        apartment.ShareUnits = request.ShareUnits!.Value;
+        apartment.OccupantType = request.OccupantType!.Value;
+        apartment.IsActive = request.IsActive!.Value;
+        await db.SaveChangesAsync();
 
         int totalActiveUnits = await db.Apartments.Where(a => a.IsActive).SumAsync(a => a.ShareUnits);
         return ToDto(apartment, totalActiveUnits);

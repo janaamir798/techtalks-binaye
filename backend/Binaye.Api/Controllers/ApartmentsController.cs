@@ -21,6 +21,12 @@ public class ApartmentsController(ApartmentService apartmentService, InvitationS
     public async Task<IActionResult> CreateInvitation(Guid id) =>
         StatusCode(StatusCodes.Status201Created, ApiResponse<InvitationDto>.Ok(await invitationService.CreateAsync(id)));
 
+    /// <summary>API-05: change share units, occupant type or active status. Affects only months not generated yet.</summary>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType<ApiResponse<ApartmentDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Update(Guid id, UpdateApartmentRequest request) =>
+        Ok(ApiResponse<ApartmentDto>.Ok(await apartmentService.UpdateAsync(id, request)));
+
     /// <summary>List the building's apartments with their share percentages.</summary>
     [HttpGet]
     [ProducesResponseType<ApiResponse<ApartmentListResponse>>(StatusCodes.Status200OK)]
