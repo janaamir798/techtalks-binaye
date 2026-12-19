@@ -88,7 +88,7 @@ function ApartmentDialog({ apartment, onSaved, onClose }) {
         {!isNew && (
           <label className="check">
             <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} />
-            Active (inactive apartments get no new charges)
+            Active (an inactive apartment gets no new charges, and its residents can't log in)
           </label>
         )}
         <ErrorBox error={error} shownFields={['number', 'shareUnits', 'occupantType']} />

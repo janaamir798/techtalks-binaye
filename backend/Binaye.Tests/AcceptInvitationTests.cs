@@ -168,4 +168,30 @@ public class AcceptInvitationTests(ApiFactory factory) : IClassFixture<ApiFactor
         foreach (var bad in new[] { token, "this-is-not-a-real-token" })
             await (await Check(bad)).AssertError(HttpStatusCode.Gone, "INVITATION_INVALID", "This invitation is no longer valid");
     }
+
+    [Fact]
+    public async Task Deactivating_an_apartment_stops_its_residents_from_logging_in_until_it_is_active_again()
+    {
+        var (treasurer, _) = await factory.CreateTreasurerClientAsync();
+        var apartment = await treasurer.AddApartment("A");
+        var emails = new[] { $"r-{Guid.NewGuid():N}@example.test", $"r-{Guid.NewGuid():N}@example.test" };
+        foreach (var email in emails)
+        {
+            var link = new Uri((await (await treasurer.PostAsync($"/api/apartments/{apartment}/invitations", null)).Data()).GetProperty("link").GetString()!);
+            await (await AcceptAsync(QueryHelpers.ParseQuery(link.Query)["token"].ToString(), email)).Data();
+        }
+        Task<HttpResponseMessage> SetActive(bool isActive) =>
+            treasurer.PutAsJsonAsync($"/api/apartments/{apartment}", new { shareUnits = 1, occupantType = "Owner", isActive });
+        Task<HttpResponseMessage> Login(string email, string password) =>
+            _anonymous.PostAsJsonAsync("/api/auth/login", new { email, password });
+
+        await (await SetActive(false)).Data();
+        foreach (var email in emails)
+            await (await Login(email, "Resident1")).AssertError(HttpStatusCode.Forbidden, "APARTMENT_INACTIVE");
+        // Without the right password, nothing about the apartment is revealed.
+        await (await Login(emails[0], "Wrong1234")).AssertError(HttpStatusCode.Unauthorized, "INVALID_CREDENTIALS");
+
+        await (await SetActive(true)).Data();
+        await (await Login(emails[0], "Resident1")).Data();
+    }
 }

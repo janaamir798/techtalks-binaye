@@ -44,6 +44,16 @@ public class AuthService(
             throw InvalidCredentials();
         }
 
+        // Residents of a deactivated apartment have moved out (TDD §6.3). Checked after the password,
+        // so only the account's owner learns this.
+        if (user.ApartmentId is Guid apartmentId
+            && !await db.Apartments.IgnoreQueryFilters().AnyAsync(a => a.Id == apartmentId && a.IsActive))
+        {
+            logger.LogWarning("Failed login for user {UserId} on /api/auth/login: apartment inactive", user.Id);
+            throw new ApiException(StatusCodes.Status403Forbidden, "APARTMENT_INACTIVE",
+                "Your apartment is no longer active, so you can't log in. Please contact your treasurer.");
+        }
+
         await userManager.ResetAccessFailedCountAsync(user); // a successful login clears the counter
         var (token, expiresAt) = tokenService.CreateToken(user);
         return new LoginResponse(token, expiresAt, ToDto(user));
