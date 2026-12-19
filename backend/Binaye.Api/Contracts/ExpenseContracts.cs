@@ -24,6 +24,9 @@ public class CreateExpenseRequest
     /// <summary>yyyy-MM-dd, not in the future.</summary>
     [Required]
     public DateOnly? ExpenseDate { get; set; }
+
+    /// <summary>Optional JPG or PNG photo, up to 5 MB.</summary>
+    public IFormFile? Receipt { get; set; }
 }
 
 /// <summary>One expense as shown to the treasurer and the residents.</summary>

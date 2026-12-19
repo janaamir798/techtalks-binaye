@@ -23,10 +23,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public TestDatabase Database { get; } = new();
 
+    public string ReceiptsFolder { get; } = Path.Combine(Path.GetTempPath(), $"Binaye_Test_{Guid.NewGuid():N}");
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration(config =>
-            config.AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:SigningKey"] = TestSigningKey }));
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Jwt:SigningKey"] = TestSigningKey,
+                ["Storage:ReceiptsPath"] = ReceiptsFolder
+            }));
 
         builder.ConfigureTestServices(services =>
         {
@@ -84,6 +90,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) Database.Dispose();
+        if (!disposing) return;
+        Database.Dispose();
+        if (Directory.Exists(ReceiptsFolder)) Directory.Delete(ReceiptsFolder, recursive: true);
     }
 }

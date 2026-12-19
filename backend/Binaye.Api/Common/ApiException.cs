@@ -20,4 +20,12 @@ public class ApiException : Exception
         Code = code;
         Details = details;
     }
+
+    /// <summary>400 in the same shape as the automatic validation errors, so a form can show it under the field.</summary>
+    public static ApiException Validation(string field, string message) =>
+        new(StatusCodes.Status400BadRequest, "VALIDATION_ERROR", "Some fields are invalid.",
+            new Dictionary<string, string[]> { [field] = [message] });
+
+    public static ApiException NotFound(string message) =>
+        new(StatusCodes.Status404NotFound, "NOT_FOUND", message);
 }

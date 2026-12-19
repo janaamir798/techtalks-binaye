@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Binaye.Api.Controllers;
 
-/// <summary>Building expenses (API-07). Everyone in the building can read; only the treasurer can add.</summary>
+/// <summary>Building expenses (API-07, API-08). Everyone in the building can read; only the treasurer can add.</summary>
 [ApiController]
 [Route("api/expenses")]
 [Authorize]
@@ -22,7 +22,19 @@ public class ExpensesController(ExpenseService expenseService) : ControllerBase
     [HttpPost]
     [Authorize(Roles = Roles.Treasurer)]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(30 * 1024 * 1024)] // the 5 MB rule is checked in the service, with a clear message
     [ProducesResponseType<ApiResponse<ExpenseDto>>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Create([FromForm] CreateExpenseRequest request) =>
         StatusCode(StatusCodes.Status201Created, ApiResponse<ExpenseDto>.Ok(await expenseService.CreateAsync(request)));
+
+    /// <summary>Download an expense's receipt photo (treasurer and residents of the same building).</summary>
+    [HttpGet("{id:guid}/receipt")]
+    public async Task<IActionResult> Receipt(Guid id)
+    {
+        var (content, contentType, downloadName) = await expenseService.OpenReceiptAsync(id);
+        // "nosniff" + "attachment" (added by File(..., downloadName)) stop a browser from ever
+        // running an uploaded file as a web page.
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(content, contentType, downloadName);
+    }
 }

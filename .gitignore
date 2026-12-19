@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Binaye: uploaded receipt photos and the built React app copied in for deployment
+backend/Binaye.Api/App_Data/
+backend/Binaye.Api/wwwroot/
