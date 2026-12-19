@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Empty, Loaded } from '../components.jsx'
 import { balanceText, money, monthName, thisMonth } from '../format.js'
 import { useLoad } from '../hooks.js'
+import { ApartmentBuilding } from '../scenes.jsx'
 
 /** The treasurer's home: who owes what. Click an apartment for its statement and to record a payment. */
 export default function DashboardPage() {
@@ -17,14 +18,17 @@ export default function DashboardPage() {
         return (
           <>
             <h1>{summary.buildingName}</h1>
-            <div className="figures">
-              <div className="figure main">
-                <span>Still to collect</span>
-                <strong>{money(outstanding)}</strong>
-                <small>{unpaid.length} of {balances.length} apartments owe money</small>
+            <div className={balances.length > 0 ? 'overview' : ''}>
+              <div className="figures">
+                <div className="figure main">
+                  <span>Still to collect</span>
+                  <strong>{money(outstanding)}</strong>
+                  <small>{unpaid.length} of {balances.length} apartments owe money</small>
+                </div>
+                <div className="figure"><span>Collected in {monthName(month)}</span><strong>{money(summary.collectedCents)}</strong></div>
+                <div className="figure"><span>Spent in {monthName(month)}</span><strong>{money(summary.spentCents)}</strong></div>
               </div>
-              <div className="figure"><span>Collected in {monthName(month)}</span><strong>{money(summary.collectedCents)}</strong></div>
-              <div className="figure"><span>Spent in {monthName(month)}</span><strong>{money(summary.spentCents)}</strong></div>
+              {balances.length > 0 && <ApartmentBuilding apartments={balances} />}
             </div>
 
             <h2>Apartment balances</h2>

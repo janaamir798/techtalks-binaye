@@ -5,6 +5,7 @@ import { useAuth } from './auth.jsx'
 import { addMonths, monthName, thisMonth } from './format.js'
 import { useSubmit } from './hooks.js'
 import { Icon, Logo } from './icons.jsx'
+import { DuskScene } from './scenes.jsx'
 
 /** Top bar + menu around every logged-in page. The menu only shows what the role may use. */
 export function Layout() {
@@ -38,7 +39,8 @@ export function AuthCard({ title, intro, children }) {
   return (
     <div className="auth">
       <div className="auth-side">
-        <span className="brand">Binaye</span>
+        <DuskScene />
+        <span className="brand"><Logo />Binaye</span>
         <p>Shared building expenses, split fairly to the cent.</p>
       </div>
       <div className="auth-main">
