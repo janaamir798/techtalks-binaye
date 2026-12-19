@@ -97,6 +97,10 @@ builder.Services.AddScoped<ApartmentService>();
 builder.Services.AddScoped<InvitationService>();
 builder.Services.AddScoped<ExpenseService>();
 builder.Services.AddSingleton<ReceiptStorage>();
+builder.Services.AddScoped<PeriodLock>();
+builder.Services.AddScoped<DuesService>();
+builder.Services.AddScoped<LedgerService>();
+builder.Services.AddScoped<StatementService>();
 
 builder.Services.AddControllers()
     // Enums travel as text in JSON ("Owner", "Charge") instead of numbers, in both directions.

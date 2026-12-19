@@ -23,4 +23,7 @@ public static partial class Money
         cents = (long)(decimal.Parse(text, CultureInfo.InvariantCulture) * 100m);
         return true;
     }
+
+    /// <summary>1334 → "$13.34" (for messages).</summary>
+    public static string Format(long cents) => string.Create(CultureInfo.InvariantCulture, $"${cents / 100m:N2}");
 }

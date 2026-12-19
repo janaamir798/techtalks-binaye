@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Binaye.Api.Services;
 
 /// <summary>Building expenses (PRD R2, TDD API-07, API-08).</summary>
-public class ExpenseService(BinayeDbContext db, ICurrentUser currentUser, ReceiptStorage receipts)
+public class ExpenseService(BinayeDbContext db, ICurrentUser currentUser, ReceiptStorage receipts, PeriodLock periodLock)
 {
     private const long MaxAmountCents = 10_000_000; // $100,000.00, same limit as the database check
 
@@ -47,13 +47,9 @@ public class ExpenseService(BinayeDbContext db, ICurrentUser currentUser, Receip
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        // Check that the month is open AND lock its row until we commit. This UPDATE changes nothing
-        // visible, but while we hold the lock nobody can close the month, so an expense can never
-        // slip into a month at the same moment its dues are being generated (it would stay uncharged).
-        int openRows = await db.BillingPeriods
-            .Where(p => p.Id == period.Id && p.Status == PeriodStatus.Open)
-            .ExecuteUpdateAsync(set => set.SetProperty(p => p.Status, PeriodStatus.Open));
-        if (openRows == 0)
+        // While we hold the lock nobody can close the month, so an expense can never slip into
+        // a month at the same moment its dues are being generated (it would stay uncharged).
+        if (await periodLock.AcquireAsync(period.Id) == PeriodStatus.Closed)
             throw new ApiException(StatusCodes.Status409Conflict, "PERIOD_CLOSED",
                 $"The month {month} is closed because its dues have already been generated.");
 

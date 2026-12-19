@@ -10,7 +10,7 @@ namespace Binaye.Api.Controllers;
 [ApiController]
 [Route("api/expenses")]
 [Authorize]
-public class ExpensesController(ExpenseService expenseService) : ControllerBase
+public class ExpensesController(ExpenseService expenseService, LedgerService ledgerService) : ControllerBase
 {
     /// <summary>List one month's expenses and their total, e.g. ?period=2026-11.</summary>
     [HttpGet]
@@ -37,4 +37,11 @@ public class ExpensesController(ExpenseService expenseService) : ControllerBase
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(content, contentType, downloadName);
     }
+
+    /// <summary>API-09: cancel an expense entered by mistake, together with its charges.</summary>
+    [HttpPost("{id:guid}/reverse")]
+    [Authorize(Roles = Roles.Treasurer)]
+    [ProducesResponseType<ApiResponse<ReverseExpenseResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Reverse(Guid id, ReverseRequest request) =>
+        Ok(ApiResponse<ReverseExpenseResponse>.Ok(await ledgerService.ReverseExpenseAsync(id, request.Reason)));
 }
