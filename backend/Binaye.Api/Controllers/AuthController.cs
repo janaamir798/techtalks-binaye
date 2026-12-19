@@ -30,6 +30,18 @@ public class AuthController(AuthService authService, ICurrentUser currentUser) :
         Ok(ApiResponse<LoginResponse>.Ok(await authService.LoginAsync(request)));
 
     /// <summary>
+    /// API-16: is this invitation link still valid? Called when the link is opened, so a used or expired
+    /// link is refused before the form is filled in. POST keeps the token out of addresses and logs.
+    /// </summary>
+    [HttpPost("check-invitation")]
+    [ProducesResponseType<ApiResponse<CheckInvitationResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> CheckInvitation(CheckInvitationRequest request)
+    {
+        await authService.FindValidInvitationAsync(request.Token); // throws 410 if it is not valid
+        return Ok(ApiResponse<CheckInvitationResponse>.Ok(new CheckInvitationResponse(true)));
+    }
+
+    /// <summary>
     /// API-03: create a resident account from an invitation link (public; the token is the proof).
     /// Returns a JWT so the resident is logged in immediately.
     /// </summary>

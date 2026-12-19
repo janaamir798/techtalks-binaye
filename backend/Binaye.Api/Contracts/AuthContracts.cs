@@ -28,6 +28,15 @@ public class RegisterRequest
 
 public record RegisterResponse(Guid UserId, Guid BuildingId, string FullName, string Email, string Role);
 
+/// <summary>Body of POST /api/auth/check-invitation (API-16).</summary>
+public class CheckInvitationRequest
+{
+    [Required]
+    public string Token { get; set; } = "";
+}
+
+public record CheckInvitationResponse(bool Valid);
+
 /// <summary>Body of POST /api/auth/accept-invitation (API-03): the token from the link + the new account.</summary>
 public class AcceptInvitationRequest
 {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import api from '../api.js'
 import { useAuth } from '../auth.jsx'
@@ -9,13 +9,25 @@ import { useSubmit } from '../hooks.js'
 export default function AcceptInvitePage() {
   const { startSession } = useAuth()
   const [params] = useSearchParams()
+  const token = params.get('token') ?? ''
   const [done, setDone] = useState(false)
+  const [link, setLink] = useState(token ? 'checking' : 'invalid') // then 'valid' or 'invalid'
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
   const { submit, busy, error, fields } = useSubmit(async () => {
     // The answer contains a login token, so the resident is logged in straight away.
-    startSession(await api.post('/api/auth/accept-invitation', { token: params.get('token') ?? '', ...form }))
+    startSession(await api.post('/api/auth/accept-invitation', { token, ...form }))
     setDone(true)
   })
+
+  // Check the link as soon as it is opened. If the check itself fails (no connection), show the form:
+  // the API checks the link again when the account is created.
+  useEffect(() => {
+    if (!token) return
+    api.post('/api/auth/check-invitation', { token })
+      .then(() => setLink('valid'))
+      .catch((failure) => setLink(failure.code === 'INVITATION_INVALID' ? 'invalid' : 'valid'))
+  }, [token])
+
   const bind = (name) => ({
     value: form[name],
     error: fields[name],
@@ -24,7 +36,9 @@ export default function AcceptInvitePage() {
 
   if (done) return <Navigate to="/" replace />
 
-  if (!params.get('token') || error?.code === 'INVITATION_INVALID') {
+  if (link === 'checking') return <AuthCard title="Invitation"><p className="muted" role="status">Checking your invitation…</p></AuthCard>
+
+  if (link === 'invalid' || error?.code === 'INVITATION_INVALID') {
     return (
       <AuthCard title="Invitation">
         <p className="alert bad" role="alert">This invitation is no longer valid</p>

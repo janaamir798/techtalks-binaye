@@ -96,6 +96,22 @@ public class AuthService(
         return new RegisterResponse(user.Id, building.Id, user.FullName, email, user.Role.ToString());
     }
 
+    /// <summary>The invitation behind a link, or 410 if the link is unknown, used, expired or for an inactive apartment.</summary>
+    public async Task<Invitation> FindValidInvitationAsync(string token)
+    {
+        var tokenHash = InvitationService.HashToken(token.Trim());
+
+        // The caller is anonymous, so the building filter would hide every invitation:
+        // IgnoreQueryFilters() is needed here. The token itself is the proof of access.
+        var invitation = await db.Invitations.IgnoreQueryFilters()
+            .Include(i => i.Apartment)
+            .FirstOrDefaultAsync(i => i.TokenHash == tokenHash);
+        if (invitation is null || invitation.UsedAt is not null
+            || invitation.ExpiresAt <= DateTime.UtcNow || !invitation.Apartment.IsActive)
+            throw InvitationInvalid();
+        return invitation;
+    }
+
     /// <summary>
     /// API-03: a resident opens their invitation link and creates an account for that apartment.
     /// In ONE transaction (TDD §4.9): mark the invitation used + create the user. If creating the
@@ -105,17 +121,7 @@ public class AuthService(
     /// </summary>
     public async Task<LoginResponse> AcceptInvitationAsync(AcceptInvitationRequest request)
     {
-        var tokenHash = InvitationService.HashToken(request.Token.Trim());
-
-        // The caller is anonymous, so the building filter would hide every invitation:
-        // IgnoreQueryFilters() is needed here. The token itself is the proof of access.
-        var invitation = await db.Invitations.IgnoreQueryFilters()
-            .Include(i => i.Apartment)
-            .FirstOrDefaultAsync(i => i.TokenHash == tokenHash);
-
-        if (invitation is null || invitation.UsedAt is not null
-            || invitation.ExpiresAt <= DateTime.UtcNow || !invitation.Apartment.IsActive)
-            throw InvitationInvalid();
+        var invitation = await FindValidInvitationAsync(request.Token);
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 

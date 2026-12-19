@@ -154,4 +154,18 @@ public class AcceptInvitationTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal("Resident", login.GetProperty("user").GetProperty("role").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await resident.GetAsync("/api/apartments")).StatusCode);
     }
+
+    [Fact]
+    public async Task Opening_a_link_says_whether_it_is_still_valid_without_using_it()
+    {
+        var (_, token) = await InviteAsync();
+        Task<HttpResponseMessage> Check(string t) => _anonymous.PostAsJsonAsync("/api/auth/check-invitation", new { token = t });
+
+        Assert.True((await (await Check(token)).Data()).GetProperty("valid").GetBoolean());
+        Assert.Null(UsedAt(token)); // looking at the link does not use it up
+
+        await AcceptAsync(token);
+        foreach (var bad in new[] { token, "this-is-not-a-real-token" })
+            await (await Check(bad)).AssertError(HttpStatusCode.Gone, "INVITATION_INVALID", "This invitation is no longer valid");
+    }
 }
