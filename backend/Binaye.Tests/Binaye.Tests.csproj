@@ -25,4 +25,8 @@
     <ProjectReference Include="..\Binaye.Api\Binaye.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="TestData\*.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
