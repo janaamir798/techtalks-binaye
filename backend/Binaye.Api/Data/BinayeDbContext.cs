@@ -212,6 +212,9 @@ public class BinayeDbContext(DbContextOptions<BinayeDbContext> options, ICurrent
 
             b.ToTable(t =>
             {
+                // The trigger itself is created in the LedgerAppendOnly migration. EF Core has to know
+                // about it, because SQL Server needs a slightly different INSERT on tables with triggers.
+                t.HasTrigger("TR_LedgerEntries_AppendOnly");
                 t.HasCheckConstraint("CK_LedgerEntries_AmountNotZero", "[AmountCents] <> 0");
                 t.HasCheckConstraint("CK_LedgerEntries_EntryType", "[EntryType] IN ('Charge', 'Payment', 'Reversal')");
                 t.HasCheckConstraint("CK_LedgerEntries_PaymentMethod",

@@ -435,6 +435,8 @@ namespace Binaye.Api.Data.Migrations
 
                     b.ToTable("LedgerEntries", t =>
                         {
+                            t.HasTrigger("TR_LedgerEntries_AppendOnly");
+
                             t.HasCheckConstraint("CK_LedgerEntries_AmountNotZero", "[AmountCents] <> 0");
 
                             t.HasCheckConstraint("CK_LedgerEntries_EntryType", "[EntryType] IN ('Charge', 'Payment', 'Reversal')");
@@ -443,6 +445,8 @@ namespace Binaye.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_LedgerEntries_TypeRules", "([EntryType] = 'Charge' AND [AmountCents] > 0 AND [ExpenseId] IS NOT NULL) OR ([EntryType] = 'Payment' AND [AmountCents] < 0 AND [PaymentMethod] IS NOT NULL) OR ([EntryType] = 'Reversal' AND [ReversesEntryId] IS NOT NULL)");
                         });
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
