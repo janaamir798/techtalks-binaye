@@ -21,8 +21,12 @@ public class FakeCurrentUser : ICurrentUser
 /// </summary>
 public sealed class TestDatabase : IDisposable
 {
-    public string ConnectionString { get; } =
-        $"Server=(localdb)\\MSSQLLocalDB;Database=Binaye_Test_{Guid.NewGuid():N};Trusted_Connection=True;TrustServerCertificate=True";
+    // LocalDB on a developer's computer. GitHub Actions runs on Linux, where LocalDB doesn't exist,
+    // so there BINAYE_TEST_SQL points to a SQL Server container instead.
+    private static readonly string Server = Environment.GetEnvironmentVariable("BINAYE_TEST_SQL")
+        ?? "Server=(localdb)\\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True";
+
+    public string ConnectionString { get; } = $"{Server};Database=Binaye_Test_{Guid.NewGuid():N}";
 
     public TestDatabase()
     {
