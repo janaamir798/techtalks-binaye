@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using Binaye.Api.Common;
 using Binaye.Api.Data;
@@ -6,6 +7,7 @@ using Binaye.Api.Domain;
 using Binaye.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -89,6 +91,31 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
     });
 builder.Services.AddAuthorization();
+
+// Rate limit on /api/auth/* (TDD §6.3): each IP address gets 10 requests per minute. The account
+// lockout protects ONE account; this also slows down someone trying many accounts or tokens.
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(RateLimits.Auth, context =>
+    {
+        // Read per request, so the tests can use their own limit.
+        int limit = context.RequestServices.GetRequiredService<IConfiguration>()
+            .GetValue("RateLimit:AuthRequestsPerMinute", 10);
+        // On Azure the real visitor address comes from the proxy's forwarded headers.
+        var address = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(address, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromMinutes(1)
+        });
+    });
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            ApiResponse.Fail("TOO_MANY_REQUESTS", "Too many attempts. Please wait a minute and try again."), cancellationToken);
+    };
+});
 
 // Application services (one instance per HTTP request).
 builder.Services.AddScoped<TokenService>();
@@ -197,6 +224,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles(staticFiles);
 
 app.UseCors(FrontendCorsPolicy);
+app.UseRateLimiter();    // after CORS, so the browser can read the 429 message
 app.UseAuthentication(); // reads and validates the "Authorization: Bearer <token>" header
 app.UseAuthorization();  // then applies [Authorize] / role rules
 

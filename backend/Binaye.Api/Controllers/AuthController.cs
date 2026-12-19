@@ -3,12 +3,14 @@ using Binaye.Api.Contracts;
 using Binaye.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Binaye.Api.Controllers;
 
 /// <summary>Authentication endpoints (TDD §5.1, API-01..03).</summary>
 [ApiController]
 [Route("api/auth")]
+[EnableRateLimiting(RateLimits.Auth)]
 public class AuthController(AuthService authService, ICurrentUser currentUser) : ControllerBase
 {
     /// <summary>API-01: create a treasurer account together with their building.</summary>

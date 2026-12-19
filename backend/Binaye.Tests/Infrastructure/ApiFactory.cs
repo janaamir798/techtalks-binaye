@@ -21,6 +21,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Test-only signing key, so tests do not depend on the developer's user secrets.</summary>
     public const string TestSigningKey = "test-only-signing-key-0123456789-abcdefghijklmnop";
 
+    /// <summary>High by default, because all tests share one "IP address" and log in a lot.</summary>
+    public int AuthRequestsPerMinute { get; init; } = 100_000;
+
     public TestDatabase Database { get; } = new();
 
     public string ReceiptsFolder { get; } = Path.Combine(Path.GetTempPath(), $"Binaye_Test_{Guid.NewGuid():N}");
@@ -31,6 +34,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Jwt:SigningKey"] = TestSigningKey,
+                ["RateLimit:AuthRequestsPerMinute"] = AuthRequestsPerMinute.ToString(),
                 ["Storage:ReceiptsPath"] = ReceiptsFolder
             }));
 
