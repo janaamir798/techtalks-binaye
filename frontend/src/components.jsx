@@ -4,24 +4,28 @@ import api from './api.js'
 import { useAuth } from './auth.jsx'
 import { addMonths, monthName, thisMonth } from './format.js'
 import { useSubmit } from './hooks.js'
+import { Icon, Logo } from './icons.jsx'
 
 /** Top bar + menu around every logged-in page. The menu only shows what the role may use. */
 export function Layout() {
   const { user, isTreasurer, logout } = useAuth()
   const links = isTreasurer
-    ? [['/', 'Dashboard'], ['/apartments', 'Apartments'], ['/expenses', 'Expenses'], ['/months', 'Monthly dues'], ['/spending', 'Spending']]
-    : [['/', 'My statement'], ['/expenses', 'Expenses'], ['/spending', 'Spending']]
+    ? [['/', 'Dashboard', 'dashboard'], ['/apartments', 'Apartments', 'apartments'], ['/expenses', 'Expenses', 'expenses'],
+      ['/months', 'Monthly dues', 'months'], ['/spending', 'Spending', 'spending']]
+    : [['/', 'My statement', 'statement'], ['/expenses', 'Expenses', 'expenses'], ['/spending', 'Spending', 'spending']]
 
   return (
     <>
       <header className="topbar">
         <div className="topbar-row">
-          <span className="brand">Binaye</span>
+          <span className="brand"><Logo />Binaye</span>
           <span className="who">{user.fullName} <small>{user.role}</small></span>
           <button className="link light" onClick={() => logout()}>Log out</button>
         </div>
         <nav>
-          {links.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
+          {links.map(([to, label, icon]) => (
+            <NavLink key={to} to={to} end={to === '/'}><Icon name={icon} />{label}</NavLink>
+          ))}
         </nav>
       </header>
       <main><Outlet /></main>
@@ -68,11 +72,36 @@ export function ErrorBox({ error, shownFields = [] }) {
   return <p className="alert bad" role="alert">{extra.length > 0 ? extra.join(' ') : error.message}</p>
 }
 
-/** Shows "Loading…" or the error until the data is there. */
+/** Shows grey placeholders or the error until the data is there. */
 export function Loaded({ state, children }) {
   if (state.error) return <ErrorBox error={state.error} />
-  if (!state.data) return <p className="muted" role="status">Loading…</p>
+  if (!state.data) return <Skeleton />
   return children(state.data)
+}
+
+function Skeleton() {
+  return (
+    <div className="skeleton" role="status">
+      <span className="hidden">Loading…</span>
+      <i /><i /><i />
+    </div>
+  )
+}
+
+/** A friendly box for a list that has nothing in it yet. */
+export function Empty({ children }) {
+  return (
+    <div className="empty">
+      <svg viewBox="0 0 120 70" aria-hidden="true">
+        <path className="empty-ground" d="M4 66h112" />
+        <path className="empty-far" d="M14 66V34h22v32M84 66V28h24v38" />
+        <path className="empty-near" d="M38 66V20l22-12 22 12v46z" />
+        <path className="empty-dark" d="M47 28h9v9h-9zM64 28h9v9h-9zM47 44h9v9h-9z" />
+        <path className="empty-lit" d="M64 44h9v9h-9z" />
+      </svg>
+      <p>{children}</p>
+    </div>
+  )
 }
 
 /** Pop-up window, built on the browser's own <dialog> (handles Escape and keyboard focus). */

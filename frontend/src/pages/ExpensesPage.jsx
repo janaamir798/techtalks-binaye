@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import api from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { ErrorBox, Field, Loaded, Modal, MonthPicker, ReceiptDialog, ReverseDialog } from '../components.jsx'
+import { Empty, ErrorBox, Field, Loaded, Modal, MonthPicker, ReceiptDialog, ReverseDialog } from '../components.jsx'
 import { CATEGORIES, dateText, money, monthName, thisMonth, today } from '../format.js'
 import { useLoad, useMonth, useSubmit } from '../hooks.js'
+import { CategoryIcon, Icon } from '../icons.jsx'
 
 export default function ExpensesPage() {
   const { isTreasurer } = useAuth()
@@ -24,7 +25,7 @@ export default function ExpensesPage() {
     <>
       <div className="page-head">
         <h1>Expenses</h1>
-        {isTreasurer && <button disabled={!state.data || closed} onClick={() => setAdding(true)}>Add expense</button>}
+        {isTreasurer && <button disabled={!state.data || closed} onClick={() => setAdding(true)}><Icon name="add" />Add expense</button>}
       </div>
       <MonthPicker month={month} onChange={setMonth} />
       <Loaded state={state}>
@@ -35,10 +36,11 @@ export default function ExpensesPage() {
               <strong>{money(list.totalCents)}</strong>
             </div>
             {isTreasurer && closed && <p className="muted">This month is closed because its dues have been generated.</p>}
-            {list.expenses.length === 0 && <p className="empty">No expenses in {monthName(month)}.</p>}
+            {list.expenses.length === 0 && <Empty>No expenses in {monthName(month)}.</Empty>}
             <ul className="rows">
               {list.expenses.map((x) => (
                 <li key={x.id} className={x.status === 'Reversed' ? 'row reversed' : 'row'}>
+                  <CategoryIcon category={x.category} />
                   <span className="grow">
                     <strong>{x.vendor}</strong>
                     <small className="muted">{CATEGORIES[x.category]}, {dateText(x.expenseDate)}</small>
@@ -47,8 +49,8 @@ export default function ExpensesPage() {
                   </span>
                   <span className="amount">{money(x.amountCents)}</span>
                   <span className="row-actions">
-                    {x.hasReceipt && <button className="plain" onClick={() => setReceipt(x)}>Receipt</button>}
-                    {isTreasurer && x.status === 'Active' && <button className="plain" onClick={() => setReversing(x)}>Reverse</button>}
+                    {x.hasReceipt && <button className="plain" onClick={() => setReceipt(x)}><Icon name="receipt" />Receipt</button>}
+                    {isTreasurer && x.status === 'Active' && <button className="plain" onClick={() => setReversing(x)}><Icon name="reverse" />Reverse</button>}
                   </span>
                 </li>
               ))}

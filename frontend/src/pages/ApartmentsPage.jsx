@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api.js'
-import { ErrorBox, Field, Loaded, Modal } from '../components.jsx'
+import { Empty, ErrorBox, Field, Loaded, Modal } from '../components.jsx'
 import { useLoad, useSubmit } from '../hooks.js'
+import { Icon } from '../icons.jsx'
 
 export default function ApartmentsPage() {
   const state = useLoad('/api/apartments')
@@ -13,13 +14,13 @@ export default function ApartmentsPage() {
     <>
       <div className="page-head">
         <h1>Apartments</h1>
-        <button onClick={() => setEditing({})}>Add apartment</button>
+        <button onClick={() => setEditing({})}><Icon name="add" />Add apartment</button>
       </div>
       <Loaded state={state}>
         {({ apartments }) => (
           <>
             {apartments.length === 0 && (
-              <p className="empty">No apartments yet. Add each one with its share units, for example 2 for a large apartment and 1 for a small one.</p>
+              <Empty>No apartments yet. Add each one with its share units, for example 2 for a large apartment and 1 for a small one.</Empty>
             )}
             <ul className="rows">
               {apartments.map((a) => (
@@ -30,8 +31,8 @@ export default function ApartmentsPage() {
                   </span>
                   {a.isActive ? <span className="amount">{a.sharePercent.toFixed(2)}%</span> : <span className="tag">Inactive</span>}
                   <span className="row-actions">
-                    {a.isActive && <button className="plain" onClick={() => setInviting(a)}>Invite resident</button>}
-                    <button className="plain" onClick={() => setEditing(a)}>Edit</button>
+                    {a.isActive && <button className="plain" onClick={() => setInviting(a)}><Icon name="invite" />Invite resident</button>}
+                    <button className="plain" onClick={() => setEditing(a)}><Icon name="edit" />Edit</button>
                   </span>
                 </li>
               ))}

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Loaded } from '../components.jsx'
+import { Empty, Loaded } from '../components.jsx'
 import { balanceText, money, monthName, thisMonth } from '../format.js'
 import { useLoad } from '../hooks.js'
 
@@ -29,7 +29,7 @@ export default function DashboardPage() {
 
             <h2>Apartment balances</h2>
             {balances.length === 0 && (
-              <p className="empty">No apartments yet. <Link to="/apartments">Add your first apartment</Link></p>
+              <Empty>No apartments yet. <Link to="/apartments">Add your first apartment</Link></Empty>
             )}
             <ul className="rows">
               {balances.map((a) => (

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api.js'
-import { ErrorBox, Loaded, Modal } from '../components.jsx'
+import { Empty, ErrorBox, Loaded, Modal } from '../components.jsx'
 import { money, monthName } from '../format.js'
 import { useLoad, useSubmit } from '../hooks.js'
 
@@ -17,11 +17,11 @@ export default function MonthsPage() {
         {(months) => (
           <>
             {months.length === 0 && (
-              <p className="empty">No months yet. A month appears here with its first expense. <Link to="/expenses">Add an expense</Link></p>
+              <Empty>No months yet. A month appears here with its first expense. <Link to="/expenses">Add an expense</Link></Empty>
             )}
-            <ul className="rows">
+            <ul className="rows months">
               {months.map((m) => (
-                <li key={m.period} className="row">
+                <li key={m.period} className={m.status === 'Open' ? 'row open' : 'row'}>
                   <span className="grow">
                     <strong><Link to={`/expenses?month=${m.period}`}>{monthName(m.period)}</Link></strong>
                     <small className="muted">

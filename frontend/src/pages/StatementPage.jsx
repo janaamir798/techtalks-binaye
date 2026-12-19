@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import api from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { ErrorBox, Field, Loaded, Modal, ReceiptDialog, ReverseDialog } from '../components.jsx'
+import { Empty, ErrorBox, Field, Loaded, Modal, ReceiptDialog, ReverseDialog } from '../components.jsx'
 import { balanceText, CATEGORIES, dateText, METHODS, money, MONTH_STATUS, monthName, toCents, today } from '../format.js'
 import { useLoad, useSubmit } from '../hooks.js'
 
@@ -41,7 +41,7 @@ export default function StatementPage() {
             </div>
 
             <h2>Months</h2>
-            {s.months.length === 0 && <p className="empty">No dues have been charged yet.</p>}
+            {s.months.length === 0 && <Empty>No dues have been charged yet.</Empty>}
             <ul className="rows">
               {[...s.months].reverse().map((m) => (
                 <li key={m.period} className="row">
