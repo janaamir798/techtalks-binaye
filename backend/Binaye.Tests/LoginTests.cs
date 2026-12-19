@@ -20,7 +20,11 @@ public class LoginTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var email = $"t-{Guid.NewGuid():N}@example.test";
         (await _client.PostAsJsonAsync("/api/auth/register", new
         {
-            fullName = "Test Treasurer", email, password = Password, buildingName = "Test Building", city = "Zahle"
+            fullName = "Test Treasurer",
+            email,
+            password = Password,
+            buildingName = "Test Building",
+            city = "Zahle"
         })).EnsureSuccessStatusCode();
         return email;
     }

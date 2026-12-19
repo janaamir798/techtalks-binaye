@@ -54,7 +54,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         const string password = "Secret123";
         (await client.PostAsJsonAsync("/api/auth/register", new
         {
-            fullName = "Test Treasurer", email, password, buildingName = "Test Building", city = "Zahle"
+            fullName = "Test Treasurer",
+            email,
+            password,
+            buildingName = "Test Building",
+            city = "Zahle"
         })).EnsureSuccessStatusCode();
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password });

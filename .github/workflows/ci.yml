@@ -33,6 +33,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet build Binaye.sln
+      - run: dotnet format Binaye.sln --no-restore --verify-no-changes
       - run: dotnet test Binaye.sln --no-build
         env:
           BINAYE_TEST_SQL: Server=localhost,1433;User ID=sa;Password=Ci-only-${{ github.run_id }};TrustServerCertificate=True
@@ -49,4 +50,5 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run lint
       - run: npm run build

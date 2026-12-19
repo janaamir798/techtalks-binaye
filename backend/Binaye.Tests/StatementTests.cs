@@ -17,8 +17,10 @@ public class StatementTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = factory.CreateClient();
         var login = await (await client.PostAsJsonAsync("/api/auth/accept-invitation", new
         {
-            token = link[(link.IndexOf("token=") + 6)..], fullName = "Test Resident",
-            email = $"r-{Guid.NewGuid():N}@example.test", password = "Secret123"
+            token = link[(link.IndexOf("token=") + 6)..],
+            fullName = "Test Resident",
+            email = $"r-{Guid.NewGuid():N}@example.test",
+            password = "Secret123"
         })).Data();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("token").GetString());
         return client;

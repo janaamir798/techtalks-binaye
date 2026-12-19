@@ -46,7 +46,11 @@ public static class ApiSteps
         Guid? requestId = null, string paidOn = "2026-12-01") =>
         client.PostAsJsonAsync("/api/payments", new
         {
-            clientRequestId = requestId ?? Guid.NewGuid(), apartmentId, amountCents, paidOn, method = "Cash"
+            clientRequestId = requestId ?? Guid.NewGuid(),
+            apartmentId,
+            amountCents,
+            paidOn,
+            method = "Cash"
         });
 
     public static Task<HttpResponseMessage> Reverse(this HttpClient client, string what, Guid id, string reason = "Entered by mistake") =>

@@ -16,7 +16,10 @@ public class DuesService(BinayeDbContext db, ICurrentUser currentUser, PeriodLoc
             .OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
             .Select(p => new
             {
-                p.Year, p.Month, p.Status, p.ClosedAt,
+                p.Year,
+                p.Month,
+                p.Status,
+                p.ClosedAt,
                 Total = db.Expenses.Where(e => e.BillingPeriodId == p.Id && e.Status == ExpenseStatus.Active)
                     .Sum(e => e.AmountCents)
             })

@@ -88,7 +88,7 @@ public class LedgerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/payments",
             new { apartmentId = a, amountCents = 100, paidOn = "2026-12-01", method = "Cash" })).StatusCode); // no clientRequestId
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/payments", new
-            { clientRequestId = Guid.NewGuid(), apartmentId = a, amountCents = 100, paidOn = "2026-12-01", method = "Cheque" })).StatusCode);
+        { clientRequestId = Guid.NewGuid(), apartmentId = a, amountCents = 100, paidOn = "2026-12-01", method = "Cheque" })).StatusCode);
         await (await client.Pay(Guid.NewGuid(), 100)).AssertError(HttpStatusCode.NotFound, "NOT_FOUND");
         Assert.Equal(3000, await client.Balance(a));
     }
