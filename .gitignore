@@ -432,3 +432,10 @@ backend/Binaye.Api/wwwroot/
 # Deployment package created by deploy.ps1
 /publish/
 /publish.zip
+
+# Secrets: these belong in .NET User Secrets or the Azure settings, never in Git
+*secrets.json
+appsettings.Production.json
+.env.production
+*.publishsettings
+*.pubxml

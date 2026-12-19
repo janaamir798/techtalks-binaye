@@ -87,6 +87,11 @@ The tests create their own temporary LocalDB databases and delete them afterward
 | `frontend/src` | The React app: `pages`, shared `components.jsx`, `api.js` (calls to the API) |
 | `docs` | PRD, TDD and diagrams |
 
+## Known limitations
+
+- **.NET 8 is out of support.** Microsoft stopped updating it in November 2026. The project started on .NET 8 because it was the version installed for the internship. The plan is to upgrade to .NET 10 (LTS) right after the MVP: change the target framework, update the EF Core and ASP.NET Core packages to version 10, run the tests, then change the runtime in Azure.
+- **The live database is limited to 32 MB.** It uses the free Azure SQL edition, which is enough for an evaluation but not for a building's real data over the years. Receipt photos do not count, because they are stored as files on the website's disk. Real use would need a paid database size.
+
 ## Deploy to Azure
 
 The API serves the React app, so there is one site. `deploy.ps1` builds both and uploads them. Run `az login` only once; after that, `deploy.ps1` alone is enough:
