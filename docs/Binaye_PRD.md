@@ -234,7 +234,7 @@ At the end of a month, the treasurer has recorded every expense with its receipt
 - [x] The main MVP acceptance test is **repeatable and measurable**.
 - [x] Unvalidated assumptions and open questions are identified.
 - [x] The PRD does not contain architecture, ER diagrams, database schemas, or API design.
-- [ ] The author has reviewed the final version of this document.
+- [x] The author has reviewed the final version of this document.
 - [x] Coding did **not start** before the required review and authorization.
 
 ---
