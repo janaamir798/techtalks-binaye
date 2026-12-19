@@ -1,14 +1,13 @@
 # Builds Binaye and deploys it to Azure App Service.
 # Before the first use: az login
-# Usage:  .\deploy.ps1 -ResourceGroup <group> -AppName <app>
+# Usage:  .\deploy.ps1
 #         .\deploy.ps1 -BuildOnly      (only creates the package, nothing is uploaded)
 param(
-    [string]$ResourceGroup,
-    [string]$AppName,
+    [string]$ResourceGroup = 'binaye-rg',
+    [string]$AppName = 'binaye-jana',
     [switch]$BuildOnly
 )
 $ErrorActionPreference = 'Stop'
-if (-not $BuildOnly -and (-not $ResourceGroup -or -not $AppName)) { throw 'Give -ResourceGroup and -AppName, or use -BuildOnly.' }
 
 # Native programs do not stop a PowerShell script when they fail, so check after each one.
 function Assert-Success([string]$Step) { if ($LASTEXITCODE -ne 0) { throw "$Step failed." } }
@@ -21,7 +20,8 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 Write-Host '1/4 Building the React app...'
 Push-Location (Join-Path $PSScriptRoot 'frontend')
 try {
-    npm ci --no-fund --no-audit; Assert-Success 'npm ci'
+    # Not "npm ci": it deletes node_modules first, which fails while "npm run dev" is running.
+    npm install --no-fund --no-audit; Assert-Success 'npm install'
     npm run build; Assert-Success 'The React build'
 } finally { Pop-Location }
 

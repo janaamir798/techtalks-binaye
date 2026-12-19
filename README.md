@@ -6,9 +6,7 @@ Built by Jana Alamir for the TechTalks internship with ASP.NET Core (.NET 8), EF
 
 ## Live site
 
-**URL:** not deployed yet
-
-The first page that needs data can take **up to a minute** to answer, because the free database pauses when nobody uses it. After that it is fast.
+**URL:** https://binaye-jana.azurewebsites.net
 
 ### Demo accounts
 
@@ -91,11 +89,11 @@ The tests create their own temporary LocalDB databases and delete them afterward
 
 ## Deploy to Azure
 
-The API serves the React app, so there is one site. `deploy.ps1` builds both and uploads them:
+The API serves the React app, so there is one site. `deploy.ps1` builds both and uploads them. Run `az login` only once; after that, `deploy.ps1` alone is enough:
 
 ```powershell
 az login
-.\deploy.ps1 -ResourceGroup <group> -AppName <app>
+.\deploy.ps1
 ```
 
 The App Service needs these settings:

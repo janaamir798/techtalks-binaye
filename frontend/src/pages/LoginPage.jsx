@@ -25,7 +25,6 @@ export default function LoginPage() {
         <ErrorBox error={error} shownFields={['email', 'password']} />
         <button disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      {busy && <p className="muted">The first visit can take up to a minute while the database wakes up.</p>}
       <p>Are you a treasurer? <Link to="/register">Register your building</Link></p>
       <p className="muted">Residents join with the invitation link sent by their treasurer.</p>
     </AuthCard>
