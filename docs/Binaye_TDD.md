@@ -410,7 +410,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 **Authentication and authorization:** Treasurer only; the building comes from the JWT.
 **Request parameters / body:** Route `period` in `yyyy-MM` format. No body.
 **Success response:** `200 OK` with `{ period, totalCents, charges: [{ apartmentNumber, amountCents }] }`.
-**Failure responses:** `400` invalid period format · `401` not authenticated · `403` not a treasurer · `404` period not found · `409 PERIOD_CLOSED` already generated · `422 NO_EXPENSES` no active expenses · `422 NO_APARTMENTS` no active apartments.
+**Failure responses:** `400` invalid period format · `401` not authenticated · `403` not a treasurer · `409 PERIOD_CLOSED` already generated · `422 NO_EXPENSES` no active expenses (also when the month has no expenses at all) · `422 NO_APARTMENTS` no active apartments.
 **Data changes / side effects:** Inserts one `Charge` entry per (expense, apartment) and sets the period to `Closed`, in one transaction.
 **Idempotency / concurrency behavior:** A second call returns `409`; concurrent calls are resolved by `RowVersion` and the unique charge index.
 
@@ -604,7 +604,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 
 **Required environment variable names (no values):** `ConnectionStrings__DefaultConnection`, `Jwt__SigningKey`, `Jwt__Issuer`, `Jwt__Audience`, `Storage__ReceiptsPath`, `Cors__AllowedOrigin` (API); `VITE_API_BASE_URL` (frontend).
 **Database migrations / initialization:** EF Core migrations are committed in the repository. A teammate runs `dotnet ef database update` to create the schema.
-**Seed data:** A development-only seeder creates the synthetic "Test Building" with apartments A, B and C, one treasurer and two residents, used for the acceptance test.
+**Seed data:** `dotnet run --project Binaye.Api -- seed` applies the migrations and creates the synthetic "Test Building" with apartments A, B and C, one treasurer and two residents, plus three demo months. It runs only on request, against the local or the live database, and running it twice changes nothing.
 **Build and release:** `dotnet build` and `dotnet test` for the API; `npm ci` and `npm run build` for the frontend. A demo deployment is triggered manually from `main`.
 **CI/CD checks:** GitHub Actions on every pull request: restore, build, `dotnet format --verify-no-changes`, unit and integration tests (SQL Server service container), and frontend lint and build.
 **Logging and monitoring:** ASP.NET Core built-in logging. Unhandled exceptions, failed logins and rejected authorization attempts are logged with user ID and request path, never passwords, tokens or receipt contents.
