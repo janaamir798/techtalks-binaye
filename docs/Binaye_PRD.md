@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD) — Binaye
 
 **TechTalks | Software Engineering Internship — November 2026**
-**Document type:** Team PRD · **Status:** Draft · **Version:** 1.0
+**Document type:** PRD · **Status:** Final · **Version:** 1.1
 
 > **Purpose**
 > Define **what** the Binaye MVP must deliver, **who** it serves, and **how its success will be verified**. Technical implementation is described separately in the Technical Design Document (TDD).
@@ -10,16 +10,16 @@
 
 ## Document Control
 
-| Field | Team response |
+| Field | Response |
 |---|---|
 | Project name | Binaye |
 | Development track | ASP.NET |
-| Team leader | Jana Alamir |
-| Team members | Jana Alamir, Hanin Tarhini |
-| PRD version | 1.0 |
-| Last updated | 2026-11-18 |
-| Discovery & Validation document | [Link to our Notion Discovery & Validation page] |
-| Review status | Draft |
+| Author and developer | Jana Alamir |
+| Team history | The approved proposal names a 2-person team (Jana Alamir and Hanin Tarhini). The team changed after approval, and Jana Alamir completed the project solo. The product scope did not change. |
+| PRD version | 1.1 (solo project; the requirements are the same as in 1.0) |
+| Last updated | 2026-12-19 |
+| Discovery & Validation document | The findings used for this PRD are in section 1.3 |
+| Review status | Final |
 
 > **Executive summary:** In Lebanese apartment buildings, monthly contributions for shared expenses are tracked informally through WhatsApp messages, notebooks and cash payments without receipts, which leads to frequent disputes about who owes what. Binaye lets the building treasurer record expenses, split them fairly between apartments by share, and record full or partial payments. Every resident can then see exactly what they owe and why.
 
@@ -45,7 +45,7 @@ Every month, the volunteer treasurer of a Lebanese apartment building has to col
 |---|---|---|
 | The monthly amount is announced only as a message in the building's WhatsApp group, and disagreements about amounts are frequent. | Interview with a resident (real interview) | Each resident gets a personal statement that shows how each charge was calculated (R5). |
 | Payments are made in cash and no receipt is given, so there is no proof of payment. | Interview with a resident (real interview) | Every payment is recorded and immediately visible to the paying resident (R4, R5). |
-| Existing tools do not fit: BuildingLink and Buildium target professional property managers and are too complex and expensive for a volunteer committee, and Splitwise has no concept of apartments, shares or monthly dues. | Competitor comparison | We focus on one building, share-based splitting and a simple resident view, and leave out portfolio and accounting features. |
+| Existing tools do not fit: BuildingLink and Buildium target professional property managers and are too complex and expensive for a volunteer committee, and Splitwise has no concept of apartments, shares or monthly dues. | Competitor comparison | Binaye focuses on one building, share-based splitting and a simple resident view, and leaves out portfolio and accounting features. |
 
 **Unvalidated assumptions** (from assumed interviews, not yet confirmed with real treasurers):
 - Treasurers often lose track of partial payments from previous months.
@@ -58,7 +58,7 @@ Every month, the volunteer treasurer of a Lebanese apartment building has to col
 
 ### 2.1 One-Sentence Goal
 
-> Our MVP enables **a building treasurer** to **split monthly expenses fairly between apartments and keep an exact, shared record of every payment** without **manual calculations, missing receipts and disputes in the WhatsApp group**.
+> The MVP enables **a building treasurer** to **split monthly expenses fairly between apartments and keep an exact, shared record of every payment** without **manual calculations, missing receipts and disputes in the WhatsApp group**.
 
 ### 2.2 Expected User Outcome
 
@@ -215,7 +215,7 @@ At the end of a month, the treasurer has recorded every expense with its receipt
 
 ## 7. Open Questions & Assumptions
 
-| Open question / assumption | Why it matters | How the team will resolve it |
+| Open question / assumption | Why it matters | How it will be resolved |
 |---|---|---|
 | How do real treasurers decide each apartment's share (equal, by apartment size, by floor, or different per expense type)? | If shares differ per expense type (for example, diesel), a single share per apartment may not be enough. | Interview at least one real building treasurer before finalizing R1 and R3. |
 | How often do residents pay partially or in advance? | Advance payments are out of scope. If they are common, residents with credit may need support. | Ask treasurers in the follow-up interview; review with the TechTalks mentor. |
@@ -223,19 +223,19 @@ At the end of a month, the treasurer has recorded every expense with its receipt
 
 ---
 
-## 8. Team Readiness Checklist
+## 8. Readiness Checklist
 
-- [x] Our problem statement and primary user are supported by discovery evidence.
-- [x] Our MVP has **one clearly defined end-to-end journey**.
-- [x] We have **three to five essential requirements**, each with a clear priority.
+- [x] The problem statement and primary user are supported by discovery evidence.
+- [x] The MVP has **one clearly defined end-to-end journey**.
+- [x] There are **three to five essential requirements**, each with a clear priority.
 - [x] Every must-have requirement has **testable acceptance criteria**.
 - [x] The **in-scope** and **out-of-scope** lists are explicit and consistent.
 - [x] Important product rules, privacy expectations, and failure cases are documented.
 - [x] The main MVP acceptance test is **repeatable and measurable**.
 - [x] Unvalidated assumptions and open questions are identified.
 - [x] The PRD does not contain architecture, ER diagrams, database schemas, or API design.
-- [ ] All team members have reviewed the document.
-- [x] We have **not started coding** before the required review and authorization.
+- [ ] The author has reviewed the final version of this document.
+- [x] Coding did **not start** before the required review and authorization.
 
 ---
 

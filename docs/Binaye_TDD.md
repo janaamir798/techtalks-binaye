@@ -1,25 +1,24 @@
 # Technical Design Document (TDD) — Binaye
 
 **TechTalks | Software Engineering Internship — November 2026**
-**Document type:** Team TDD · **Status:** Draft · **Version:** 1.0
+**Document type:** TDD · **Status:** Final · **Version:** 1.1
 
 > **Purpose**
-> Describe **how** the team will implement the Binaye MVP defined in PRD v1.0: architecture, data model, interfaces, security controls, failure handling, testing and deployment.
+> Describe **how** the Binaye MVP defined in PRD v1.1 is implemented: architecture, data model, interfaces, security controls, failure handling, testing and deployment.
 
 ---
 
 ## Document Control
 
-| Field | Team response |
+| Field | Response |
 |---|---|
 | Project name | Binaye |
 | Development track | ASP.NET |
-| Team leader | Jana Alamir |
-| Team members and responsibilities | **Jana Alamir:** expenses and receipts (R2), dues engine (R3), payments and reversals (R4), CI pipeline. **Hanin Tarhini:** authentication and invitations, building and apartments (R1), statements and dashboard (R5), security controls. Each member builds the API and React screens for their own requirements and reviews the other's pull requests. |
-| TDD version | 1.0 |
-| Last updated | 2026-11-18 |
-| PRD reference | Binaye PRD v1.0 (`docs/PRD.md` in `techtalks-binaye`) |
-| Review status | Draft |
+| Author and developer | Jana Alamir: all requirements (R1 to R5), API, React app, tests, CI and deployment. The project was planned for two people and completed solo after the team changed (see the PRD, Document Control). |
+| TDD version | 1.1 |
+| Last updated | 2026-12-19 |
+| PRD reference | Binaye PRD v1.1 (`docs/Binaye_PRD.md` in `techtalks-binaye`) |
+| Review status | Final |
 
 ### Executive Technical Summary
 
@@ -42,7 +41,7 @@ Binaye is a React single-page application that calls an ASP.NET Core Web API ove
 
 | Layer | Technology / version | Responsibility | Justification |
 |---|---|---|---|
-| Frontend / UI | React 18 + Vite, React Router, Axios | Treasurer and resident screens | Required by the team's chosen track variant; Vite gives a fast, simple build. |
+| Frontend / UI | React 18 + Vite, React Router, Axios | Treasurer and resident screens | Required by the chosen track variant; Vite gives a fast, simple build. |
 | Backend / API | ASP.NET Core Web API on .NET 8 (LTS) | Business logic, validation, authorization, REST endpoints | ASP.NET track; .NET 8 is a long-term-support release and is already installed on the development machine, so no toolchain upgrade is needed within the deadline. |
 | Database | SQL Server 2022 (Express or LocalDB for development) | Primary data storage | Relational data with strong constraints and transactions, native to the .NET stack. |
 | ORM / database access | Entity Framework Core 8 (code-first migrations) | Data access, migrations, global query filters | Standard in ASP.NET; migrations make the schema reproducible on any machine. |
@@ -50,9 +49,9 @@ Binaye is a React single-page application that calls an ASP.NET Core Web API ove
 | File storage | Server file system folder outside `wwwroot` | Receipt photos | Simplest option for the MVP; access goes through an authorized endpoint. |
 | Background processing | None | — | All MVP operations are short and synchronous. |
 | Hosting / deployment | Local development; evaluation deployment on **Azure for Students**: Azure App Service (Linux, .NET 8, **B1**, Always On) serving both the API and the built React app, plus an **Azure SQL Database (Free edition, 32 MB)** | Evaluation environment that TechTalks opens on their own | One URL and one deployment; B1 + Always On so the site answers without anyone warming it up. See §10.2 "Deployment on Azure for Students". |
-| Testing / CI | xUnit, `WebApplicationFactory` integration tests, GitHub Actions | Automated verification on every pull request | Standard .NET testing tools; CI blocks broken merges. |
+| Testing / CI | xUnit, `WebApplicationFactory` integration tests, GitHub Actions | Automated verification on every push and pull request | Standard .NET testing tools; CI shows at once when a change breaks something. |
 
-**Key alternative considered:** ASP.NET Core MVC with server-rendered Razor views. Not selected because the team wants a separate React client and a clean REST API that could later serve a mobile app.
+**Key alternative considered:** ASP.NET Core MVC with server-rendered Razor views. Not selected because the project needs a separate React client and a clean REST API that could later serve a mobile app.
 **External dependencies:** None. No third-party APIs or paid services.
 **Track alignment:** The backend, data access and authentication all use ASP.NET Core and the .NET ecosystem. React is used only for the presentation layer.
 
@@ -62,7 +61,7 @@ Binaye is a React single-page application that calls an ASP.NET Core Web API ove
 
 ### 2.1 Architecture Diagram
 
-![Architecture diagram](diagrams/architecture.png)
+![Architecture diagram](architecture.png)
 
 ```mermaid
 flowchart LR
@@ -120,7 +119,7 @@ Example: the treasurer generates November dues (`POST /api/periods/2026-11/gener
 
 ### 3.1 ER Diagram
 
-![ER diagram](diagrams/erd.png)
+![ER diagram](erd.png)
 
 ```mermaid
 erDiagram
@@ -201,8 +200,8 @@ erDiagram
 ### 3.3 Data Lifecycle
 
 - **Create:** The building and treasurer account are created together at registration. Apartments, invitations, expenses and payments are created by the treasurer. Charge entries are created only by dues generation.
-- **Update:** Only non-financial fields change: building name, apartment occupant type, apartment `ShareUnits` (affects future months only), invitation `UsedAt`, period `Status` (Open → Closed, once) and expense `Status` (Active → Reversed, once).
-- **Archive / delete:** Financial records (`Expense`, `LedgerEntry`, closed `BillingPeriod`) are **never deleted or edited**. Mistakes are corrected with Reversal entries. An apartment with ledger entries cannot be deleted, only deactivated (`IsActive = false`), and deactivated apartments receive no new charges. Deleting a building is out of scope for the MVP.
+- **Update:** Only non-financial fields change: apartment occupant type, apartment `ShareUnits` (affects future months only), invitation `UsedAt`, period `Status` (Open → Closed, once) and expense `Status` (Active → Reversed, once).
+- **Archive / delete:** Financial records (`Expense`, `LedgerEntry`, closed `BillingPeriod`) are **never deleted or edited**. Mistakes are corrected with Reversal entries. An apartment with ledger entries cannot be deleted, only deactivated (`IsActive = false`), and deactivated apartments receive no new charges. Renaming or deleting a building is out of scope for the MVP.
 - **Audit history:** Every financial row stores `CreatedByUserId` and `CreatedAt`. Reversals also store the reason and link to the reversed entry, so the full history of each balance can be reconstructed.
 
 ---
@@ -317,6 +316,7 @@ All IDs are `uniqueidentifier` (GUID) generated by the application. All timestam
 | `ReceiptFileName` | nvarchar(64) | No | none | Random server file name, not the uploaded name |
 | `Status` | nvarchar(10) | Yes | check in (`Active`, `Reversed`) | Reversed expenses are excluded |
 | `ReversalReason` | nvarchar(200) | No | required when `Reversed` | Why it was reversed |
+| `ReversedByUserId` / `ReversedAt` | uniqueidentifier / datetime2 | No | FK / none | Who reversed it, and when |
 | `CreatedByUserId` / `CreatedAt` | uniqueidentifier / datetime2 | Yes | FK / default | Audit |
 
 **Relationships and delete behavior:** `RESTRICT`; never deleted.
@@ -401,6 +401,9 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | API-13 | POST | `/api/ledger-entries/{id}/reverse` | Treasurer | Reverse a payment | R4 |
 | API-14 | GET | `/api/apartments/{id}/statement` | Treasurer (any apartment), Resident (own apartment) | Statement, month statuses and balance | R5 |
 | API-15 | GET | `/api/building/summary?period=yyyy-MM` | Treasurer, Resident | Spending by category, collected amount and apartment balances (balances for treasurer only) | R5 |
+| API-16 | POST | `/api/auth/check-invitation` | Public (token in the body) | Tell whether an invitation link is still valid when it is opened (`410 INVITATION_INVALID` if not) | R1 |
+| API-17 | GET | `/api/auth/me` | Treasurer, Resident | The logged-in user; useful to check a token | R1, R5 |
+| API-18 | GET | `/api/health` | Public | Shows that the API is running; returns no data | — |
 
 ### 5.2 Detailed Contracts
 
@@ -494,7 +497,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 - **Secrets management:** The JWT signing key and connection string come from environment variables or .NET User Secrets in development. They are never committed; `.gitignore` excludes settings files with secrets.
 - **File uploads:** JPG or PNG only, checked by file signature (magic bytes), not just the extension; maximum 5 MB; stored with a random GUID file name outside `wwwroot`; downloaded only through API-08 after the building check, with `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
 - **Abuse prevention:** ASP.NET Core rate limiter on auth endpoints (10 requests per minute per IP); idempotency key on payments; one-time, expiring invitation tokens stored only as hashes.
-- **Retention / deletion:** Financial records are retained permanently for the building's history. A resident who moves out is deactivated (cannot log in); their past entries stay attached to the apartment.
+- **Retention / deletion:** Financial records are retained permanently for the building's history. When an apartment is deactivated, its residents can no longer log in (`403 APARTMENT_INACTIVE`); a login token they already have stays valid for at most 2 hours. Past entries stay attached to the apartment.
 
 **Sensitive data collected and justification:** Name and email (needed for login and to identify the treasurer and residents). Payment amounts per apartment (the core function). No ID numbers, phone numbers or bank details.
 **Primary security risk and mitigation:** A user reading or changing another building's or apartment's financial data by changing an ID in a request (IDOR). This is mitigated by taking the building from the token, applying the global `BuildingId` query filter, checking apartment ownership for residents, returning `404` for other buildings' IDs, and covering these cases with integration tests T-07 and T-11.
@@ -558,6 +561,9 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | T-10 | Duplicate / limit | Integration | Same payment sent twice with the same `clientRequestId`; then a payment above the balance | One entry recorded (second call returns the original); `422` for the excess payment |
 | T-11 | Permissions | Integration | Resident A requests B's statement and calls `POST /api/payments` | `403` for both |
 | T-12 | Main user journey | End-to-end | PRD Section 6 test | All final balances match exactly (see 8.3) |
+| T-13 | Accuracy (PRD §2.3) | Integration | Full month for 16 apartments with different share units: 6 expenses, full and partial payments, 1 reversal | Every share and balance equals the Excel reference in `docs/verification/16-apartments.xlsx` |
+| T-14 | Deactivated apartment | Integration | Deactivate an apartment with two residents, then log in as each | `403 APARTMENT_INACTIVE`; login works again after reactivation |
+| T-15 | Security logging | Integration | Refused access and failed logins | Logged with user ID and path; no password, token or email in the log |
 
 ### 8.2 Minimum Test Coverage by Concern
 
@@ -588,11 +594,10 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 
 ### 9.1 Repository and Collaboration
 
-- **Repository:** One private GitHub repository, `techtalks-binaye`, with `/backend` (ASP.NET Core solution), `/frontend` (React app) and `/docs` (PRD, TDD and diagrams).
-- **Default branch and feature branch convention:** `main` is protected (no direct pushes). Feature branches are named `feature/<jira-key>-short-description`, for example `feature/BIN-12-dues-generation`; bug fixes use `fix/<jira-key>-…`.
-- **Pull request review:** Every pull request is reviewed and approved by the other team member, and CI must pass before merging (squash merge).
-- **Code standards:** `.editorconfig` and `dotnet format` for C#; ESLint + Prettier for React. C# uses PascalCase for public members; API JSON uses camelCase. Public service methods have XML summary comments.
-- **Issue / task tracking:** Jira board with one epic per requirement (R1–R5). Stories are small enough to finish in 1–2 days and are assigned according to the ownership in Document Control.
+- **Repository:** One public GitHub repository, `techtalks-binaye`, with `/backend` (ASP.NET Core solution), `/frontend` (React app) and `/docs` (PRD, TDD and diagrams).
+- **Branches:** Work is committed directly to `main`, one commit per Jira story with its key, for example `BIN-23: ...`. With one developer there is nobody to review pull requests, so the automated tests and CI are the check before each deployment.
+- **Code standards:** `.editorconfig` and `dotnet format` for C#; ESLint for React. C# uses PascalCase for public members; API JSON uses camelCase. Public service methods have XML summary comments.
+- **Issue / task tracking:** Jira board with one epic per requirement (R1–R5). Stories are small enough to finish in 1–2 days and are all assigned to Jana Alamir.
 
 ### 9.2 Environments & Configuration
 
@@ -603,10 +608,10 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | Production | Not applicable for the MVP | — | — |
 
 **Required environment variable names (no values):** `ConnectionStrings__DefaultConnection`, `Jwt__SigningKey`, `Jwt__Issuer`, `Jwt__Audience`, `Storage__ReceiptsPath`, `Cors__AllowedOrigin` (API); `VITE_API_BASE_URL` (frontend).
-**Database migrations / initialization:** EF Core migrations are committed in the repository. A teammate runs `dotnet ef database update` to create the schema.
+**Database migrations / initialization:** EF Core migrations are committed in the repository. The seed command below applies them, or `dotnet ef database update` does it without demo data.
 **Seed data:** `dotnet run --project Binaye.Api -- seed` applies the migrations and creates the synthetic "Test Building" with apartments A, B and C, one treasurer and two residents, plus three demo months. It runs only on request, against the local or the live database, and running it twice changes nothing.
 **Build and release:** `dotnet build` and `dotnet test` for the API; `npm ci` and `npm run build` for the frontend. A demo deployment is triggered manually from `main`.
-**CI/CD checks:** GitHub Actions on every push and pull request (`.github/workflows/ci.yml`): restore, build, unit and integration tests (SQL Server service container), and frontend build. Automatic format and lint checks are left for after the MVP.
+**CI/CD checks:** GitHub Actions on every push and pull request (`.github/workflows/ci.yml`): restore, build, `dotnet format --verify-no-changes`, unit and integration tests (SQL Server service container), and frontend lint and build.
 **Logging and monitoring:** ASP.NET Core built-in logging. Unhandled exceptions, failed logins and rejected authorization attempts are logged with user ID and request path, never passwords, tokens or receipt contents.
 **Rollback / recovery:** Redeploy the previous successful build. Migrations are additive only during the MVP; a failed migration is fixed with a new migration, not by editing an applied one.
 **Hosting limits / costs:** App Service B1 (paid from the Azure for Students credit) is kept running with Always On from the first deploy until the evaluation is finished, then scaled down. The database uses the fixed Free edition: $0, 5 DTU, 32 MB, and it never pauses. 32 MB is enough for the evaluation because receipt photos are files on the App Service disk, not database rows.
@@ -620,8 +625,8 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | Risk | Probability / impact | Mitigation | Fallback or contingency | Owner |
 |---|---|---|---|---|
 | Rounding or allocation errors produce balances that are off by a cent | Medium / High | Integer cents only; `ShareSplitter` isolated as a pure function with unit tests over many random inputs; sum assertion before commit | Block dues generation if the sum check fails, and fix before the demo | Jana |
-| One building's or apartment's data leaks to another user (IDOR) | Medium / High | Building ID from the token only; global query filter; ownership checks; dedicated negative tests T-07 and T-11 | Disable affected endpoints until fixed | Hanin |
-| Two developers cannot finish all five requirements before the deadline | Medium / Medium | Build one vertical slice first (apartments → expense → dues → statement), then payments and reversals; keep the scope frozen | Simplify the summary page (API-15) to totals only; keep R1–R5 core behavior | Jana |
+| One building's or apartment's data leaks to another user (IDOR) | Medium / High | Building ID from the token only; global query filter; ownership checks; dedicated negative tests T-07 and T-11 | Disable affected endpoints until fixed | Jana |
+| One developer cannot finish all five requirements before the deadline | Medium / Medium | Build one vertical slice first (apartments → expense → dues → statement), then payments and reversals; keep the scope frozen | Simplify the summary page (API-15) to totals only; keep R1–R5 core behavior | Jana |
 
 ### 10.2 Important Engineering Decisions
 
@@ -671,7 +676,7 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 
 | Open question | Proposed next action | Owner | Target resolution |
 |---|---|---|---|
-| Do buildings need different shares per expense category (for example, diesel)? | Ask in the follow-up treasurer interview; if needed, propose a post-MVP extension | Hanin | Before M2 (data model sign-off) |
+| Do buildings need different shares per expense category (for example, diesel)? | Ask in the follow-up treasurer interview; if needed, propose a post-MVP extension | Jana | Before M2 (data model sign-off) |
 | ~~Where will the demo be hosted?~~ **Resolved (Dec 18):** Azure for Students, see §10.2 "Deployment on Azure for Students" | Create Azure resources Sat Dec 19 (evening); first full deploy Sun Dec 20 (evening); Mon Dec 21 only a final redeploy after fixes | Jana | Dec 21 |
 | Should advance payments (credit) be supported? | Confirm with treasurers and the TechTalks mentor; out of scope until then | Jana | M4 |
 
@@ -684,10 +689,10 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 | M1 — Architecture baseline | Stack selection and system diagram | All major components and data flows are defined |
 | M2 — Data and contracts | ERD, schema, and core API contracts | Main PRD workflow is fully supported |
 | M3 — Security and quality | Roles, key edge cases, and test matrix | Critical risks have explicit controls and tests |
-| M4 — Development readiness | Deployment plan and reviewed TDD | No blocking design questions remain |
+| M4 — Development readiness | Deployment plan and final TDD | No blocking design questions remain |
 
 **Expected first implementation slice:** A treasurer logs in, adds three apartments, records one expense, generates dues, and a resident sees the resulting charge in their statement. This slice covers the React app, the API, the database and the share-splitting logic end to end.
-**Known blockers:** None. Implementation waits for TechTalks authorization.
+**Known blockers:** None. The MVP is implemented and deployed.
 
 ---
 
@@ -717,15 +722,10 @@ All endpoints are under `/api`, use JSON (except receipt upload and download) an
 - [x] No credentials, secrets, or real sensitive records appear in this document.
 - [x] Major risks, trade-offs, and unresolved decisions are visible.
 
-### Team Review
+### Final Status
 
-| Reviewer / team member | Responsibility | Review notes | Date |
-|---|---|---|---|
-| Jana Alamir | Team leader; dues, expenses, payments | [Notes / approved] | [YYYY-MM-DD] |
-| Hanin Tarhini | Authentication, apartments, statements, security | [Notes / approved] | [YYYY-MM-DD] |
-
-**Final team status:** Draft
-**Version submitted:** 1.0
+**Status:** Final
+**Version:** 1.1
 **Outstanding blockers:** None
 
 ---

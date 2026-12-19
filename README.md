@@ -85,7 +85,7 @@ The tests create their own temporary LocalDB databases and delete them afterward
 | `backend/Binaye.Api` | The API: `Controllers` (addresses), `Services` (rules), `Data` (database), `Domain` (tables) |
 | `backend/Binaye.Tests` | Unit and integration tests |
 | `frontend/src` | The React app: `pages`, shared `components.jsx`, `api.js` (calls to the API) |
-| `docs` | PRD, TDD and diagrams |
+| `docs` | Proposal, PRD, TDD, diagrams, and the Excel check of a 16-apartment month |
 
 ## Known limitations
 
@@ -109,6 +109,7 @@ The App Service needs these settings:
 | `Jwt__SigningKey` | A new random key, at least 32 characters long |
 | `Frontend__BaseUrl` | The public address of the site, used in invitation links |
 | `Storage__ReceiptsPath` | `/home/data/receipts` |
+| `Cors__AllowedOrigin` | The public address of the site |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` |
 
 To prepare the live database, allow your IP address in the Azure SQL firewall, then run this from `backend`. It is safe to run twice:
